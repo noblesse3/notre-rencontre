@@ -257,5 +257,19 @@ $('info').onsubmit=async e=>{
   try{await api.set('infos','voyage',{arrival:arrival||trip.arrival,airline:airline||trip.airline});$('info').reset();$('isay').textContent='Enregistré.'}
   catch{$('isay').textContent='L’enregistrement a échoué. Réessaie.'}
 };
+// Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
+// et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
+const VERSION=7;
+const fresh=async()=>{
+  try{
+    const {v}=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();
+    if(!(v>VERSION)||[...document.querySelectorAll('textarea,#ti,#li,#air,#code')].some(e=>e.value))return;
+    const last=+(sessionStorage.getItem('maj')||0);if(Date.now()-last<120000)return;
+    sessionStorage.setItem('maj',Date.now());location.replace(location.pathname+'?v='+v+'-'+Date.now());
+  }catch{}
+};
+fresh();setInterval(fresh,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
+addEventListener('pageshow',e=>{if(e.persisted)fresh()});
 let day=today();setInterval(()=>{if(me&&day!==today()){day=today();redo=false;drawWords();drawActs()}},30000);
 boot().catch(()=>{$('wait').textContent='La page n’a pas pu se charger. Vérifie ta connexion et recharge.'});
