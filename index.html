@@ -48,7 +48,9 @@ h1{font:400 clamp(31px,4.6vw,52px)/1.1 Titre,Georgia,serif;text-align:center;mar
 @media(min-width:900px){.win{height:clamp(200px,36vh,400px)}.trip{gap:120px;width:760px}.count{display:flex;align-items:center;gap:44px}.days{margin:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (prefers-reduced-motion:reduce){.jet{left:calc(50% - 100px)}}
+#alert{position:sticky;top:0;z-index:10;margin:0;padding:14px 18px;background:#fff6ec;color:var(--night);text-align:center;box-shadow:0 4px 14px #1d124566}
 </style></head><body>
+<p id="alert" role="alert" hidden></p>
 <main>
 <svg class="sky" id="sky" aria-hidden="true"></svg>
 <svg class="clouds" viewBox="0 0 800 150" preserveAspectRatio="none" aria-hidden="true">
@@ -241,5 +243,5 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label></fieldset>
 <label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
 <button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body></html>
