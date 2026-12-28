@@ -204,7 +204,9 @@ let api,stops=[],trip=null;
 const boot=async()=>{
   if(!firebaseConfig.apiKey||!firebaseConfig.projectId){$('wait').textContent='Il reste à remplir le fichier config.js .';return}
   const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+'firebase-'+n+'.js')));
-  const app=A.initializeApp(firebaseConfig),auth=U.getAuth(app),db=F.getFirestore(app);
+  const app=A.initializeApp(firebaseConfig),auth=U.getAuth(app),db=(()=>{ // garde mots, photos et programme sur le téléphone
+    try{return F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch{return F.getFirestore(app)}})();
+  const watch=(q,f,e)=>F.onSnapshot(q,{includeMetadataChanges:true},f,e);
   api={
     set:(c,id,v)=>F.setDoc(F.doc(db,c,id),v),
     add:(c,v)=>F.addDoc(F.collection(db,c),v),
@@ -217,22 +219,25 @@ const boot=async()=>{
     warn(c==='permission-denied'?'Firebase refuse l’accès au compte '+(auth.currentUser?auth.currentUser.email:'')+'. Les règles Firestore sont à corriger.':'Impossible de charger vos données (erreur : '+c+').');
     $('none').textContent='Impossible de charger les mots.';
   };
-  // Hors connexion, Firestore envoie une réponse vide venue du cache : ce n'est pas la vraie liste
-  const live=(s,f)=>{if(s.metadata&&s.metadata.fromCache){if(!s.docs||!s.docs.length)warn('La connexion à vos données ne passe pas. Essaie un autre réseau (Wi-Fi ou données mobiles).');return}
-    if($('alert').textContent.startsWith('La connexion'))warn('');f()};
+  // Une réponse vide venue du cache n'est pas la vraie liste ; une réponse remplie peut s'afficher
+  const live=(s,f)=>{const cache=s.metadata&&s.metadata.fromCache,empty=!s.docs||!s.docs.length;
+    if(cache&&empty){if(!ready)warn('Le réseau est trop faible pour charger vos données. La page réessaie toute seule.');return}
+    if(!cache&&$('alert').textContent.startsWith('Le réseau'))warn('');f()};
   U.onAuthStateChanged(auth,user=>{
     stops.forEach(f=>f());stops=[];
     me=user?(user.email||'').split('@')[0]:'';
     if(!NAMES[me]){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
     other=me==='boris'?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];
     $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();
+    let later=()=>{later=()=>{};stops.push(watch(F.collection(db,'photos'),s=>{photos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);drawPhotos()},fail))};
+    const wait=setTimeout(()=>later(),6000);
     stops=[
-      F.onSnapshot(F.collection(db,'mots'),s=>live(s,()=>{ready=true;words=s.docs.map(d=>d.data());drawWords()}),fail),
-      F.onSnapshot(F.collection(db,'activites'),s=>live(s,()=>{acts=s.docs.map(d=>({id:d.id,...d.data()}));drawActs()}),fail),
-      F.onSnapshot(F.collection(db,'photos'),s=>{photos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);drawPhotos()},fail),
-      F.onSnapshot(F.doc(db,'infos','voyage'),s=>{const v=s.data()||{};if(v.arrival)target=Date.parse(v.arrival+':00+01:00');
+      watch(F.collection(db,'mots'),s=>live(s,()=>{ready=true;words=s.docs.map(d=>d.data());drawWords()}),fail),
+      watch(F.collection(db,'activites'),s=>live(s,()=>{acts=s.docs.map(d=>({id:d.id,...d.data()}));drawActs();if(!s.metadata||!s.metadata.fromCache||acts.length)later()}),fail),
+      watch(F.doc(db,'infos','voyage'),s=>{if(!s.data()&&s.metadata&&s.metadata.fromCache)return;const v=s.data()||{};if(v.arrival)target=Date.parse(v.arrival+':00+01:00');
         trip={arrival:v.arrival||new Date(target+36e5).toISOString().slice(0,16),airline:v.airline||''};$('now').textContent='Remplis seulement ce qui change. Un champ vide garde la valeur actuelle.';showTrip(v.airline);tick();fly();story()},fail)
     ];
+    stops.push(()=>{clearTimeout(wait);later=()=>{}});
   });
   $('login').onsubmit=async e=>{
     e.preventDefault();const b=$('login').querySelector('.btn');b.disabled=true;$('gsay').textContent='';
@@ -268,7 +273,8 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=8;
+const VERSION=9;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{
     const {v}=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();
