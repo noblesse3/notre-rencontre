@@ -81,6 +81,58 @@ const drawWords=()=>{
 $('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('letter').focus({preventScroll:true})};
 $('txt').oninput=()=>{typed=true;$('say').textContent=''};
 
+// ---------- Programme ----------
+// date : "2027-01-31", ou "2027-02-04/2027-02-05" pour plusieurs jours, ou "" si à choisir
+let acts=[],editing=null;
+const fmt=(d,o)=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{...o,timeZone:'UTC'});
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const until=(a,b)=>{const n=x=>Math.round((Date.parse(x)-Date.parse(today()))/864e5),i=n(a);
+  return i>1?'Dans '+i+' jours':i===1?'Demain':n(b)>=0?'C’est aujourd’hui':'Passé'};
+const saveAct=(id,v)=>{const {id:_,...d}=v;return id?api.set('activites',id,d):api.add('activites',d)};
+const drawActs=()=>{
+  const key=a=>a.date||'9999';
+  const list=[...acts].sort((a,b)=>key(a).localeCompare(key(b))||(a.heure||'').localeCompare(b.heure||'')||a.at-b.at);
+  $('acts').replaceChildren(...list.map(a=>{
+    const li=el('li',a.fait?'ok':''),box=el('div','d'),c=el('div'),[s,f=s]=(a.date||'').split('/');
+    if(s){const same=s===f,mm=s.slice(0,7)===f.slice(0,7);
+      box.append(el('span','',same?fmt(s,{weekday:'short'}):fmt(s,{weekday:'short'})+' '+fmt(f,{weekday:'short'})),el('b','',same?+s.slice(8):+s.slice(8)+'–'+ +f.slice(8)),el('span','',mm?fmt(s,{month:'short'}):fmt(s,{month:'short'})+' '+fmt(f,{month:'short'})));
+    }else box.append(el('b','','?'),el('span','','à choisir'));
+    c.append(el('h3','',a.titre));
+    const where=[a.heure&&a.heure.replace(':','h'),a.lieu].filter(Boolean).join(', ');
+    if(where)c.append(el('p','',where));if(a.note)c.append(el('p','',a.note));
+    if(a.fait)c.append(el('p','in','C’est fait'));else if(s)c.append(el('p','in',until(s,f)));
+    const row=el('div','row'),ok=el('button','',a.fait?'Décocher':'Cocher'),ed=el('button','','Modifier'),rm=el('button','','Supprimer');
+    ok.onclick=()=>run(()=>saveAct(a.id,{...a,fait:!a.fait}));
+    ed.onclick=()=>{editing=a;$('addt').textContent='Modifier l’activité';$('addb').textContent='Enregistrer';$('addx').hidden=false;
+      $('ti').value=a.titre;$('d1').value=s||'';$('d2').value=f&&f!==s?f:'';$('hr').value=a.heure||'';$('li').value=a.lieu||'';$('no').value=a.note||'';
+      $('adder').open=true;$('adder').scrollIntoView({block:'start'});$('ti').focus({preventScroll:true})};
+    rm.onclick=()=>{if(!rm.dataset.ok){rm.dataset.ok=1;rm.textContent='Confirmer la suppression ?';return}run(()=>api.del('activites',a.id))};
+    row.append(ok,ed,rm);c.append(row);li.append(box,c);return li;
+  }));
+  if(!list.length)$('acts').append(el('p','','Rien de prévu pour l’instant. Ajoutez votre première activité.'));
+};
+const run=async f=>{$('asay').textContent='';try{await f();return true}catch{$('asay').textContent='L’enregistrement a échoué. Réessaie.';return false}};
+const clearAct=()=>{editing=null;$('add').reset();$('addt').textContent='Ajouter une activité';$('addb').textContent='Ajouter';$('addx').hidden=true;$('adder').open=false};
+$('addx').onclick=clearAct;
+$('add').onsubmit=async e=>{
+  e.preventDefault();const a=$('d1').value,b=$('d2').value,old=editing;
+  const v={titre:$('ti').value.trim(),date:a&&b&&b>a?a+'/'+b:a,heure:$('hr').value,lieu:$('li').value.trim(),note:$('no').value.trim(),fait:old?!!old.fait:false,par:old?old.par||me:me,at:old?old.at||Date.now():Date.now()};
+  if(!v.titre)return;
+  $('addb').disabled=true;if(await run(()=>saveAct(old&&old.id,v)))clearAct();$('addb').disabled=false;
+};
+const iso=t=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t.trim());if(!m)return null;
+  const s=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'),d=new Date(s+'T12:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===s?s:null};
+$('paste').onsubmit=async e=>{
+  e.preventDefault();const bad=[];let n=0;const btn=$('paste').querySelector('.btn');btn.disabled=true;
+  for(const l of $('ls').value.split('\n').filter(x=>x.trim())){
+    const [d,titre='',lieu='',...no]=l.split(';').map(x=>x.trim()),ds=d.split('-').map(iso);
+    if(!titre||titre.length>200||ds.length>2||ds.includes(null)){bad.push(l);continue}
+    try{await api.add('activites',{titre,date:ds.join('/'),heure:'',lieu,note:no.join(' ; '),fait:false,par:me,at:Date.now()});n++}catch{bad.push(l)}
+  }
+  $('ls').value=bad.join('\n');btn.disabled=false;
+  $('lsay').textContent=(n?n+(n>1?' activités ajoutées. ':' activité ajoutée. '):'')+(bad.length?'Les lignes restantes n’ont pas pu être ajoutées. Vérifie la date (31/01/2027) et le titre.':'');
+};
+
 // ---------- Photos ----------
 let photos=[];const sig={};
 const drawPhotos=()=>{
@@ -130,6 +182,7 @@ const boot=async()=>{
     $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();
     stops=[
       F.onSnapshot(F.collection(db,'mots'),s=>{words=s.docs.map(d=>d.data());drawWords()},fail),
+      F.onSnapshot(F.collection(db,'activites'),s=>{acts=s.docs.map(d=>({id:d.id,...d.data()}));drawActs()},()=>{$('asay').textContent='Impossible de lire le programme. Vérifie que les dernières règles Firestore sont publiées.'}),
       F.onSnapshot(F.collection(db,'photos'),s=>{photos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);drawPhotos()},fail),
       F.onSnapshot(F.doc(db,'infos','voyage'),s=>{const v=s.data()||{};if(v.arrival)target=Date.parse(v.arrival+':00+01:00');
         $('arr').value=new Date(target+36e5).toISOString().slice(0,16);$('air').value=v.airline||'';showTrip(v.airline);tick();fly();story()},fail)
@@ -165,5 +218,5 @@ $('info').onsubmit=async e=>{
   try{await api.set('infos','voyage',{arrival:$('arr').value.slice(0,16),airline:$('air').value.trim()});$('isay').textContent='Enregistré.'}
   catch{$('isay').textContent='L’enregistrement a échoué, réessaie.'}
 };
-let day=today();setInterval(()=>{if(me&&day!==today()){day=today();typed=false;drawWords()}},30000);
+let day=today();setInterval(()=>{if(me&&day!==today()){day=today();typed=false;drawWords();drawActs()}},30000);
 boot().catch(()=>{$('wait').textContent='La page n’a pas pu se charger. Vérifie ta connexion et recharge.'});

@@ -150,6 +150,40 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <div class="steps"><p><b>20 mai 2025</b>Nos premiers mots</p><p><b>27 janvier 2027</b>Le grand jour</p></div>
 </section>
 <style>
+.plan{background:#a8285f;color:var(--ink);padding:44px 20px 40px}
+.plan>*{max-width:640px;margin-inline:auto}
+.plan h2{font:400 clamp(30px,4.4vw,46px)/1.1 Titre,Georgia,serif;text-align:center;margin-block:0 24px;text-wrap:balance}
+#acts{list-style:none;padding:0;margin-block:0 20px}
+#acts li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid #ffffff45}
+#acts .d{align-self:start;display:grid;justify-items:center;padding:9px 4px;border-radius:14px;background:#fff6ec;color:var(--night);font-size:15px;line-height:1.25;text-align:center}
+#acts .d b{font:400 29px/1.1 Titre,Georgia,serif;white-space:nowrap}
+#acts h3{font:400 22px/1.2 Titre,Georgia,serif;margin:0 0 4px;overflow-wrap:anywhere}
+#acts p{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+#acts .in{color:#ffd9b0}
+#acts .ok h3{text-decoration:line-through;text-decoration-thickness:2px}
+.row{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:4px}
+.row button{min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.plan details{border-top:1px solid #ffffff45}
+.plan summary{min-height:56px;display:flex;align-items:center;cursor:pointer;font:400 22px/1.2 Titre,Georgia,serif}
+.plan summary::after{content:"+";margin-left:auto;font-size:28px}.plan [open]>summary::after{content:"–"}
+.plan label{margin:14px 0 6px}.plan .btn{background:#fff6ec;color:var(--night);margin-right:10px}
+.plan details form{padding-bottom:22px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+</style>
+<section class="plan" id="plan">
+<h2>Notre programme au pays</h2>
+<ol id="acts"></ol><p id="asay" role="status"></p>
+<details id="adder"><summary id="addt">Ajouter une activité</summary><form id="add">
+<label for="ti">Quoi ?</label><input id="ti" maxlength="200" required>
+<div class="two"><div><label for="d1">Le</label><input type="date" id="d1"></div><div><label for="d2">Jusqu’au</label><input type="date" id="d2"></div></div>
+<div class="two"><div><label for="hr">Heure</label><input type="time" id="hr"></div><div><label for="li">Où ?</label><input id="li" maxlength="120"></div></div>
+<label for="no">Note</label><textarea id="no" maxlength="600"></textarea>
+<button class="btn" id="addb">Ajouter</button><button class="btn" type="button" id="addx" hidden>Annuler</button></form></details>
+<details id="paster"><summary>Coller une liste</summary><form id="paste">
+<label for="ls">Une activité par ligne : date ; titre ; lieu ; note</label><textarea id="ls" placeholder="31/01/2027 ; Notre sortie ; Douala"></textarea>
+<button class="btn">Ajouter la liste</button><p id="lsay" role="status"></p></form></details>
+</section>
+<style>
 .space{background:#4a2272;color:var(--ink);padding:36px 20px 48px}
 .space>*{max-width:640px;margin-inline:auto}
 .space details{border-bottom:1px solid #ffffff40}
@@ -186,5 +220,5 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label></fieldset>
 <label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
 <button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body></html>
