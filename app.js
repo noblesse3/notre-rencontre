@@ -86,6 +86,11 @@ $('txt').oninput=()=>{typed=true;$('say').textContent=''};
 let acts=[],editing=null;
 const fmt=(d,o)=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{...o,timeZone:'UTC'});
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+// Les adresses https:// d'une note deviennent des boutons
+const withLinks=t=>{const p=el('p');
+  t.split(/(https:\/\/[^\s<>"]+)/).forEach((x,i)=>{
+    if(i%2){const a=el('a','go','Ouvrir le lien');a.href=x;a.target='_blank';a.rel='noopener noreferrer';p.append(a)}else p.append(x)});
+  return p};
 const until=(a,b)=>{const n=x=>Math.round((Date.parse(x)-Date.parse(today()))/864e5),i=n(a);
   return i>1?'Dans '+i+' jours':i===1?'Demain':n(b)>=0?'C’est aujourd’hui':'Passé'};
 const saveAct=(id,v)=>{const {id:_,...d}=v;return id?api.set('activites',id,d):api.add('activites',d)};
@@ -99,7 +104,7 @@ const drawActs=()=>{
     }else box.append(el('b','','?'),el('span','','à choisir'));
     c.append(el('h3','',a.titre));
     const where=[a.heure&&a.heure.replace(':','h'),a.lieu].filter(Boolean).join(', ');
-    if(where)c.append(el('p','',where));if(a.note)c.append(el('p','',a.note));
+    if(where)c.append(el('p','',where));if(a.note)c.append(withLinks(a.note));
     if(a.fait)c.append(el('p','in','C’est fait'));else if(s)c.append(el('p','in',until(s,f)));
     const row=el('div','row'),ok=el('button','',a.fait?'Décocher':'Cocher'),ed=el('button','','Modifier'),rm=el('button','','Supprimer');
     ok.onclick=()=>run(()=>saveAct(a.id,{...a,fait:!a.fait}));

@@ -159,6 +159,8 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 #acts .d b{font:400 29px/1.1 Titre,Georgia,serif;white-space:nowrap}
 #acts h3{font:400 22px/1.2 Titre,Georgia,serif;margin:0 0 4px;overflow-wrap:anywhere}
 #acts p{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+#acts .go{display:inline-flex;align-items:center;min-height:44px;margin:6px 0;padding:0 18px;border-radius:99px;background:#fff6ec;color:var(--night);text-decoration:none}
+#acts .go:focus-visible{outline:3px solid #ffd9b0;outline-offset:2px}
 #acts .in{color:#ffd9b0}
 #acts .ok h3{text-decoration:line-through;text-decoration-thickness:2px}
 .row{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:4px}
@@ -177,7 +179,7 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <label for="ti">Quoi ?</label><input id="ti" maxlength="200" required>
 <div class="two"><div><label for="d1">Le</label><input type="date" id="d1"></div><div><label for="d2">Jusqu’au</label><input type="date" id="d2"></div></div>
 <div class="two"><div><label for="hr">Heure</label><input type="time" id="hr"></div><div><label for="li">Où ?</label><input id="li" maxlength="120"></div></div>
-<label for="no">Note</label><textarea id="no" maxlength="600"></textarea>
+<label for="no">Note (un lien collé ici devient un bouton)</label><textarea id="no" maxlength="600"></textarea>
 <button class="btn" id="addb">Ajouter</button><button class="btn" type="button" id="addx" hidden>Annuler</button></form></details>
 <details id="paster"><summary>Coller une liste</summary><form id="paste">
 <label for="ls">Une activité par ligne : date ; titre ; lieu ; note</label><textarea id="ls" placeholder="31/01/2027 ; Notre sortie ; Douala"></textarea>
@@ -220,5 +222,5 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label></fieldset>
 <label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
 <button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body></html>
