@@ -13,14 +13,19 @@ const tiles=(id,n,w)=>{
   plural(id+'l',n,w);
 };
 $('sky').innerHTML=Array.from({length:70},(_,i)=>`<circle cx="${i*61.8%100}%" cy="${(i*37.7%100)**1.25/6}%" r="${.6+i%4*.4}" fill="#fff6ec" opacity="${.35+i%5*.13}"/>`).join('');
+// Trajet : un point par jour entre la création de la page et l'arrivée (heure du Cameroun).
+// L'avion se place sur le point du jour et avance d'un point à minuit.
+const dayNo=t=>Math.floor((t+36e5)/864e5);
 const fly=()=>{
-  const box=$('trip').getBoundingClientRect(),mid=e=>{const r=e.parentNode.getBoundingClientRect();return[r.left+r.width/2-box.left,r.top-box.top-6]};
-  const [a,y]=mid($('lui')),[b]=mid($('elle')),path=`M${a} ${y}Q${(a+b)/2} ${y-78} ${b} ${y}`;
-  $('todo').setAttribute('d',path);$('done').setAttribute('d',path);
-  const len=$('todo').getTotalLength(),p=Math.min(1,Math.max(.09,(Date.now()-start)/(target-start))),at=len*p;
-  $('done').style.strokeDasharray=`${at} ${len}`;
-  const q=$('todo').getPointAtLength(at),r=$('todo').getPointAtLength(at-2);
-  $('plane').setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${Math.atan2(q.y-r.y,q.x-r.x)*180/Math.PI})`);
+  const box=$('trip').getBoundingClientRect(),mid=e=>{const r=e.parentNode.getBoundingClientRect();return[r.left+r.width/2-box.left,r.top-box.top-9]};
+  const [a,y]=mid($('lui')),[b]=mid($('elle')),road=$('road');
+  road.setAttribute('d',`M${a} ${y}Q${(a+b)/2} ${y-92} ${b} ${y}`);
+  const len=road.getTotalLength(),n=Math.max(1,dayNo(target)-dayNo(start)),i=Math.min(n,Math.max(0,dayNo(Date.now())-dayNo(start)));
+  const at=k=>road.getPointAtLength(len*k/n),size=Math.min(3,Math.max(1.4,len/n*.27));
+  $('dots').innerHTML=Array.from({length:n},(_,k)=>{const p=at(k),now=k===i;
+    return `<circle cx="${p.x}" cy="${p.y}" r="${now?size*1.6:size}" fill="${k<=i?'#ff7d7a':'#fff6ec'}"/>`}).join('');
+  const q=at(i),u=at(Math.max(0,i-.3)),v=at(Math.min(n,i+.3));
+  $('plane').setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${Math.atan2(v.y-u.y,v.x-u.x)*180/Math.PI}) translate(0 -17) scale(.78)`);
   $('goal').setAttribute('cx',b);$('goal').setAttribute('cy',y);
 };
 const first=Date.parse('2025-05-20T00:00:00+01:00');
