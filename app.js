@@ -1,0 +1,169 @@
+import {firebaseConfig} from './config.js';
+const V='https://www.gstatic.com/firebasejs/10.14.1/';
+const NAMES={boris:'Boris',darisca:'Darisca'};
+const $=i=>document.getElementById(i);
+let me='',other='';
+
+// ---------- Compte à rebours ----------
+let target=Date.parse('2027-01-27T21:55:00+01:00');
+const start=Date.parse('2026-12-27T00:00:00+01:00');
+const plural=(id,n,w)=>$(id).textContent=w.replace('*',n>1?'s':'');
+const tiles=(id,n,w)=>{
+  [...String(n).padStart(2,'0')].forEach((c,k)=>{const t=$(id).children[k];if(t.textContent===c)return;const first=!t.textContent;t.textContent=c;if(!first){t.classList.remove('f');void t.offsetWidth;t.classList.add('f')}});
+  plural(id+'l',n,w);
+};
+$('sky').innerHTML=Array.from({length:70},(_,i)=>`<circle cx="${i*61.8%100}%" cy="${(i*37.7%100)**1.25/6}%" r="${.6+i%4*.4}" fill="#fff6ec" opacity="${.35+i%5*.13}"/>`).join('');
+const fly=()=>{
+  const box=$('trip').getBoundingClientRect(),mid=e=>{const r=e.parentNode.getBoundingClientRect();return[r.left+r.width/2-box.left,r.top-box.top-6]};
+  const [a,y]=mid($('lui')),[b]=mid($('elle')),path=`M${a} ${y}Q${(a+b)/2} ${y-78} ${b} ${y}`;
+  $('todo').setAttribute('d',path);$('done').setAttribute('d',path);
+  const len=$('todo').getTotalLength(),p=Math.min(1,Math.max(.09,(Date.now()-start)/(target-start))),at=len*p;
+  $('done').style.strokeDasharray=`${at} ${len}`;
+  const q=$('todo').getPointAtLength(at),r=$('todo').getPointAtLength(at-2);
+  $('plane').setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${Math.atan2(q.y-r.y,q.x-r.x)*180/Math.PI})`);
+  $('goal').setAttribute('cx',b);$('goal').setAttribute('cy',y);
+};
+const first=Date.parse('2025-05-20T00:00:00+01:00');
+const story=()=>{$('since').textContent=Math.floor((Date.now()-first)/864e5);
+  const p=Math.min(100,(Date.now()-first)/(target-first)*100)+'%';$('bar').style.width=p;$('here').style.left=p};
+let clock;
+const tick=()=>{
+  clearTimeout(clock);
+  const left=Math.max(0,Math.ceil((target-Date.now())/1000)),d=Math.floor(left/86400);
+  $('count').hidden=!left;$('end').hidden=!!left;
+  if(left){
+    $('d').textContent=d;plural('dl',d,'jour* avant notre rencontre exceptionnelle');
+    tiles('h',Math.floor(left/3600)%24,'heure*');tiles('m',Math.floor(left/60)%60,'minute*');tiles('s',left%60,'seconde*');
+  }
+  if(left%60===0){fly();story()}
+  clock=setTimeout(tick,1000-Date.now()%1000+5);
+};
+const showTrip=air=>{
+  const t=new Date(target),o={timeZone:'Africa/Douala'};
+  $('when').textContent='Atterrissage '+t.toLocaleDateString('fr-FR',{...o,weekday:'long',day:'numeric',month:'long',year:'numeric'})+' à '+t.toLocaleTimeString('fr-FR',{...o,hour:'2-digit',minute:'2-digit'}).replace(':','h')+(air?' avec '+air:'');
+  document.querySelector('.steps p+p b').textContent=t.toLocaleDateString('fr-FR',{...o,day:'numeric',month:'long',year:'numeric'});
+};
+showTrip('');tick();story();
+// Toucher le cœur : une volée de petits cœurs
+let sent=0;
+$('love').onclick=e=>{
+  const n=14,b=e.currentTarget.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
+  sent+=n;$('sent').textContent=sent+' petits cœurs envolés';
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.querySelectorAll('.fly').length>120)return;
+  for(let i=0;i<n;i++){
+    const h=document.createElement('div'),dx=(Math.random()-.5)*Math.min(innerWidth*.8,460),dy=-(180+Math.random()*320),k=.5+Math.random()*1.1,t=(Math.random()-.5)*70;
+    h.className='fly';h.style.left=x+'px';h.style.top=y+'px';
+    h.innerHTML=`<svg viewBox="125 40 90 72"><path fill="${['#ce1f4f','#ee6f70','#a8285f','#ff9d8a'][i%4]}" d="M170 108C128 78 130 44 151 44 162 44 170 53 170 60 170 53 178 44 189 44 210 44 212 78 170 108Z"/></svg>`;
+    document.body.append(h);
+    h.animate([{transform:'scale(.2)',opacity:1},{transform:`translate(${dx*.7}px,${dy*.45}px) rotate(${t}deg) scale(${k})`,opacity:1,offset:.45},{transform:`translate(${dx}px,${dy}px) rotate(${-t}deg) scale(${k*.8})`,opacity:0}],{duration:1500+Math.random()*1300,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'}).onfinish=()=>h.remove();
+  }
+};
+const ro=new ResizeObserver(fly);ro.observe($('trip'));
+
+// ---------- Mots du jour ----------
+let words=[],shown='',typed=false;
+const today=()=>new Date(Date.now()+36e5).toISOString().slice(0,10); // heure du Cameroun
+const long=d=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+const drawWords=()=>{
+  const t=today(),theirs=words.find(w=>w.date===t&&w.who===other),mine=words.find(w=>w.date===t&&w.who===me);
+  $('wh').textContent='Un mot de '+NAMES[other];
+  $('none').hidden=!!theirs;$('none').textContent=NAMES[other]+' n’a pas encore écrit aujourd’hui.';
+  const key=theirs?t:'';
+  if(shown!==key||!key){shown=key;$('env').hidden=!theirs;$('letter').hidden=true}
+  if(theirs){$('wd').textContent=long(t);$('wt').textContent=theirs.text;$('wg').textContent=NAMES[other]}
+  $('txtl').textContent='Ton mot du jour pour '+NAMES[other];
+  if(!typed)$('txt').value=mine?mine.text:'';
+  $('save').textContent=mine?'Modifier':'Envoyer';
+  const old=words.filter(w=>w.date<t).sort((a,b)=>b.date.localeCompare(a.date)||a.who.localeCompare(b.who));
+  $('old').hidden=!old.length;
+  $('olds').replaceChildren(...old.map(w=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=long(w.date)+', '+(NAMES[w.who]||'');p.append(b,w.text);return p}));
+};
+$('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('letter').focus({preventScroll:true})};
+$('txt').oninput=()=>{typed=true;$('say').textContent=''};
+
+// ---------- Photos ----------
+let photos=[];const sig={};
+const drawPhotos=()=>{
+  for(const [box,side] of [['lui','boris'],['elle','darisca']]){
+    const list=photos.filter(p=>p.side===side),k=list.map(p=>p.id).join();
+    if(sig[side]===k)continue;sig[side]=k;
+    $(box).querySelectorAll('img').forEach(e=>e.remove());
+    list.forEach((p,i)=>{const e=new Image();e.alt='Photo de '+NAMES[side];e.src=p.data;if(!i)e.className='on';$(box).append(e)});
+  }
+  $('grid').replaceChildren(...photos.map(p=>{
+    const d=document.createElement('div'),e=new Image(),b=document.createElement('button');
+    e.src=p.data;e.alt='Photo de '+NAMES[p.side];b.textContent='Supprimer';
+    b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer ?';return}b.disabled=true;try{await api.del('photos',p.id)}catch{b.disabled=false;b.textContent='Réessayer'}};
+    d.append(e,b);return d}));
+};
+const next=box=>{const a=[...$(box).querySelectorAll('img')];if(a.length<2)return;
+  const i=a.findIndex(e=>e.classList.contains('on')),n=a[(i+1)%a.length];if(!n.naturalWidth)return;
+  a.forEach(e=>e.className='');a[i].className='was';void n.offsetWidth;n.className='on'};
+let turn=0;setInterval(()=>next(turn++%2?'lui':'elle'),2500);
+// Recadre au format du hublot et allège la photo avant l'envoi
+const shrink=async f=>{
+  const url=URL.createObjectURL(f),i=new Image();i.src=url;
+  try{await i.decode()}finally{URL.revokeObjectURL(url)}
+  const R=.74,w=Math.min(i.naturalWidth,i.naturalHeight*R),h=w/R,c=document.createElement('canvas');
+  c.width=Math.min(730,Math.round(w));c.height=Math.round(c.width/R);
+  c.getContext('2d').drawImage(i,(i.naturalWidth-w)/2,(i.naturalHeight-h)*.2,w,h,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.84);
+};
+
+// ---------- Connexion et base de données ----------
+let api,stops=[];
+const boot=async()=>{
+  if(!firebaseConfig.apiKey||!firebaseConfig.projectId){$('wait').textContent='Il reste à remplir le fichier config.js .';return}
+  const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+'firebase-'+n+'.js')));
+  const app=A.initializeApp(firebaseConfig),auth=U.getAuth(app),db=F.getFirestore(app);
+  api={
+    set:(c,id,v)=>F.setDoc(F.doc(db,c,id),v),
+    add:(c,v)=>F.addDoc(F.collection(db,c),v),
+    del:(c,id)=>F.deleteDoc(F.doc(db,c,id))
+  };
+  const fail=()=>{$('say').textContent='Impossible de lire les données. Vérifie la connexion et les règles Firestore.'};
+  U.onAuthStateChanged(auth,user=>{
+    stops.forEach(f=>f());stops=[];
+    me=user?(user.email||'').split('@')[0]:'';
+    if(!NAMES[me]){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
+    other=me==='boris'?'darisca':'boris';typed=false;shown='';words=[];
+    $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();
+    stops=[
+      F.onSnapshot(F.collection(db,'mots'),s=>{words=s.docs.map(d=>d.data());drawWords()},fail),
+      F.onSnapshot(F.collection(db,'photos'),s=>{photos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);drawPhotos()},fail),
+      F.onSnapshot(F.doc(db,'infos','voyage'),s=>{const v=s.data()||{};if(v.arrival)target=Date.parse(v.arrival+':00+01:00');
+        $('arr').value=new Date(target+36e5).toISOString().slice(0,16);$('air').value=v.airline||'';showTrip(v.airline);tick();fly();story()},fail)
+    ];
+  });
+  $('login').onsubmit=async e=>{
+    e.preventDefault();const b=$('login').querySelector('.btn');b.disabled=true;$('gsay').textContent='';
+    try{await U.signInWithEmailAndPassword(auth,new FormData($('login')).get('who')+'@example.com',$('code').value);$('code').value=''}
+    catch(x){$('gsay').textContent=x.code==='auth/network-request-failed'?'Pas de connexion internet.':x.code==='auth/too-many-requests'?'Trop d’essais. Attends quelques minutes.':/credential|password|user-not-found/.test(x.code)?'Ce n’est pas le bon code.':'Connexion impossible ('+(x.code||'erreur')+').'}
+    b.disabled=false;
+  };
+  $('out').onclick=()=>U.signOut(auth);
+};
+$('mine').onsubmit=async e=>{
+  e.preventDefault();const text=$('txt').value.trim(),date=today();
+  if(!text){$('say').textContent='Écris d’abord ton mot.';return}
+  $('save').disabled=true;
+  try{await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});typed=false;$('say').textContent='Envoyé. '+NAMES[other]+' peut le lire.'}
+  catch{$('say').textContent='L’envoi a échoué. Ton texte est gardé, réessaie.'}
+  $('save').disabled=false;
+};
+$('pics').onchange=async e=>{
+  const files=[...e.target.files],side=$('side').value;let ok=0;$('pics').disabled=true;
+  for(const f of files){
+    $('psay').textContent='Envoi '+(ok+1)+' sur '+files.length+'…';
+    try{await api.add('photos',{side,data:await shrink(f),at:Date.now()});ok++}catch{}
+  }
+  $('psay').textContent=ok===files.length?(ok>1?ok+' photos ajoutées.':'Photo ajoutée.'):ok+' sur '+files.length+' ajoutées. Réessaie les autres en format JPG.';
+  e.target.value='';$('pics').disabled=false;
+};
+$('info').onsubmit=async e=>{
+  e.preventDefault();
+  try{await api.set('infos','voyage',{arrival:$('arr').value.slice(0,16),airline:$('air').value.trim()});$('isay').textContent='Enregistré.'}
+  catch{$('isay').textContent='L’enregistrement a échoué, réessaie.'}
+};
+let day=today();setInterval(()=>{if(me&&day!==today()){day=today();typed=false;drawWords()}},30000);
+boot().catch(()=>{$('wait').textContent='La page n’a pas pu se charger. Vérifie ta connexion et recharge.'});

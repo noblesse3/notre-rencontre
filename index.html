@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Le voyage vers la meilleure rencontre de l’année</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d1245">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Titre;src:url(titre.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Texte;src:url(texte.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--ink:#fff6ec;--night:#2a1650;--rose:#ff7d7a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#ffe4cf;color:var(--ink);font:500 17px/1.4 Texte,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+main{position:relative;isolation:isolate;overflow:hidden;min-height:max(calc(100% - 76px),660px);display:grid;align-content:space-evenly;justify-items:center;gap:10px;padding:16px 16px 74px;background:linear-gradient(#1d1245,#4a2272 34%,#a83a7c 66%,#ee6f70 88%,#ffb27c)}
+.sky{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.clouds{position:absolute;left:-5%;bottom:-2px;width:110%;height:84px;z-index:-1}
+.clouds path{animation:drift 16s ease-in-out infinite alternate}
+.clouds path:nth-child(2){animation-duration:11s;animation-direction:alternate-reverse}
+@keyframes drift{to{transform:translateX(34px)}}
+h1{font:400 clamp(31px,4.6vw,52px)/1.1 Titre,Georgia,serif;text-align:center;margin:0;max-width:15em;text-wrap:balance}
+.date{margin:6px 0 -8px;line-height:1.3;text-align:center}
+.trip{position:relative;display:flex;justify-content:center;gap:clamp(18px,6vw,60px);padding-top:52px;margin-bottom:20px;width:min(100%,560px)}
+.win{height:clamp(190px,30vh,350px);aspect-ratio:.74;padding:9px;border-radius:44%/34%;background:linear-gradient(145deg,#fffaf4,#e3cfdc 55%,#b99abb);box-shadow:0 18px 34px #1d124570}
+.ph{position:relative;isolation:isolate;height:100%;overflow:hidden;border-radius:43%/33%;background:#5b3370;box-shadow:0 0 0 3px #5b3370}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.ph>b{position:absolute;inset:0;display:grid;place-items:center;font:400 72px/1 Titre,Georgia,serif}
+.ph .was{opacity:1;z-index:1}
+.ph .on{opacity:1;z-index:2;transition:opacity 1.2s ease}
+.win{position:relative}
+.flag{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 13px 6px 7px;border-radius:99px;background:#fffaf4;color:var(--night);font-size:15px;line-height:1.2;box-shadow:0 5px 12px #1d124560}
+.flag svg{width:33px;height:22px;border-radius:5px;flex:none}
+.jet{position:absolute;left:0;bottom:4px;width:clamp(150px,20vw,230px);z-index:1;animation:cross 24s linear infinite}
+@keyframes cross{from{transform:translateX(-240px)}to{transform:translateX(100vw)}}
+.arc{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.count{text-align:center}
+.days{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
+.days b{font:400 clamp(82px,12vw,124px)/.9 Titre,Georgia,serif}
+.days span{font-size:21px;line-height:1.2;text-align:left;max-width:7.5em}
+.time{display:flex;justify-content:center;gap:12px}
+.tiles{display:flex;gap:4px;perspective:300px}
+.tiles i{position:relative;display:grid;place-items:center;width:44px;height:58px;border-radius:9px;background:linear-gradient(#fffaf4 50%,#f6e3dc 50%);color:var(--night);font:400 36px/1 Titre,Georgia,serif;box-shadow:0 6px 14px #1d124555}
+.tiles i::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#2a165040}
+.tiles i.f{animation:flip .38s ease-out}
+@keyframes flip{from{transform:rotateX(-85deg)}}
+.time span{display:block;margin-top:7px;font-size:16px;color:var(--night)}
+.end{font:400 34px/1.2 Titre,Georgia,serif;margin:0;text-align:center}
+@media(min-width:900px){.win{height:clamp(200px,36vh,400px)}.trip{gap:120px;width:760px}.count{display:flex;align-items:center;gap:44px}.days{margin:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.jet{left:calc(50% - 100px)}}
+</style></head><body>
+<main>
+<svg class="sky" id="sky" aria-hidden="true"></svg>
+<svg class="clouds" viewBox="0 0 800 150" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#ffc79c" opacity=".7" d="M-60 150V84C-10 40 40 62 66 78 96 24 176 24 206 72 246 46 292 58 312 86 352 36 432 34 466 80 506 52 556 62 576 88 616 38 706 34 740 82 780 58 840 66 870 90V150Z"/>
+<path fill="#ffe4cf" d="M-60 150V112C-20 82 24 88 48 108 84 62 158 66 184 108 226 84 268 92 290 116 334 76 402 76 432 112 474 88 520 94 542 118 588 72 660 72 690 110 740 86 800 92 870 116V150Z"/></svg>
+<svg class="jet" viewBox="0 0 230 84" aria-hidden="true">
+<path fill="#cdbfd6" d="M112 42 84 14H96L140 40Z"/>
+<clipPath id="tc"><path d="M12 6H34L58 38H22Z"/></clipPath><g clip-path="url(#tc)"><path fill="#007a5e" d="M0 0H27V40H0Z"/><path fill="#ce1126" d="M27 0H40V40H27Z"/><path fill="#fcd116" d="M40 0H60V40H40Z"/></g>
+<path fill="#fff" d="M8 36C40 32 150 31 184 32 206 33 222 43 222 48 222 55 204 60 184 60H70C44 60 16 48 8 36Z"/>
+<path fill="#d9cde0" d="M22 46C40 55 56 60 70 60H184C204 60 222 55 222 48 200 54 90 56 22 46Z"/>
+<path fill="#2a1650" d="M194 37C202 38 208 41 211 44H196Z"/>
+<path stroke="#2a1650" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 9.5" d="M62 43H182"/>
+<path fill="#4a2272" d="M112 62H138C143 62 143 74 138 74H112C108 72 108 64 112 62Z"/>
+<path fill="#efe6f3" stroke="#b9a6c8" d="M100 52H142L88 82H74Z"/>
+<path fill="#efe6f3" stroke="#b9a6c8" d="M20 41H44L16 52H6Z"/></svg>
+<header><h1>Le voyage vers la meilleure rencontre de l’année</h1>
+<p class="date" id="when"></p></header>
+<div class="trip" id="trip">
+<div class="win"><div class="ph" id="lui"><b>B</b></div><span class="flag"><svg viewBox="0 0 33 22" aria-hidden="true"><path d="M0 0H33V22H0Z"/><path fill="#d00" d="M0 7.33H33V22H0Z"/><path fill="#ffce00" d="M0 14.67H33V22H0Z"/></svg>Allemagne</span></div>
+<div class="win"><div class="ph" id="elle"><b>D</b></div><span class="flag"><svg viewBox="0 0 33 22" aria-hidden="true"><path fill="#007a5e" d="M0 0H11V22H0Z"/><path fill="#ce1126" d="M11 0H22V22H11Z"/><path fill="#fcd116" d="M22 0H33V22H22ZM16.5 7 17.5 9.7 20.3 9.8 18.1 11.5 18.9 14.2 16.5 12.6 14.1 14.2 14.9 11.5 12.7 9.8 15.5 9.7Z"/></svg>Cameroun</span></div>
+<svg class="arc" aria-hidden="true"><path id="todo" fill="none" stroke="#fff6ec" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 9"/><path id="done" fill="none" stroke="#fff6ec" stroke-width="3" stroke-linecap="round"/><circle id="goal" r="6" fill="#ff7d7a" stroke="#fff6ec" stroke-width="2.5"/><g id="plane"><path fill="#fff6ec" stroke="#4a2272" stroke-width="1.2" stroke-linejoin="round" d="M20 0C20-2.6 15-3.4 11-3.4H5L-4-16H-8.5L-4.5-3.4H-12L-16-8.5H-19.5L-17 0-19.5 8.5H-16L-12 3.4H-4.5L-8.5 16H-4L5 3.4H11C15 3.4 20 2.6 20 0Z"/></g></svg>
+</div>
+<div class="count" id="count" role="timer">
+<div class="days"><b id="d"></b><span id="dl">jours avant notre rencontre exceptionnelle</span></div>
+<div class="time">
+<div><div class="tiles" id="h"><i></i><i></i></div><span id="hl">heures</span></div>
+<div><div class="tiles" id="m"><i></i><i></i></div><span id="ml">minutes</span></div>
+<div><div class="tiles" id="s"><i></i><i></i></div><span id="sl">secondes</span></div>
+</div></div>
+<p class="end" id="end" hidden>C’est le grand jour, on se retrouve enfin !</p>
+</main>
+<style>
+.story{background:#ffe4cf;color:var(--night);padding:4px 20px 56px;text-align:center}
+.story h2{font:400 clamp(28px,4.2vw,44px)/1.12 Titre,Georgia,serif;margin:0 auto;max-width:15em;text-wrap:balance}
+.talk{display:block;width:min(100%,440px);margin:22px auto 6px}
+.heart{transform-box:fill-box;transform-origin:center;animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{30%{transform:scale(1.12)}60%{transform:none}}
+.love{position:relative;width:min(100%,440px);margin:22px auto 0}
+.love .talk{width:100%;margin:0}
+.love button{position:absolute;left:50%;top:58%;width:104px;height:96px;transform:translate(-50%,-50%);border:0;border-radius:40px;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.love button:focus-visible{outline:3px solid #4a2272}
+.love+p{margin:4px 0 18px}
+.fly{position:fixed;z-index:9;pointer-events:none;margin:-14px 0 0 -14px;width:28px;height:28px}
+.since{margin:0;font-size:20px}
+.since b{display:block;font:400 clamp(84px,13vw,128px)/1 Titre,Georgia,serif;color:#a8285f}
+.road{position:relative;height:8px;border-radius:9px;background:#efb9a4;max-width:640px;margin:44px auto 0}
+.road i{display:block;height:100%;border-radius:9px;background:#a8285f}
+.road svg{position:absolute;top:50%;width:30px;margin:-14px 0 0 -15px}
+.steps{display:flex;justify-content:space-between;gap:20px;max-width:640px;margin:22px auto 0}
+.steps p{margin:0;text-align:left}.steps p+p{text-align:right}
+.steps b{display:block;font:400 21px/1.25 Titre,Georgia,serif}
+</style>
+<style>
+.word{background:#ffe4cf;color:var(--night);padding:4px 20px 44px;text-align:center}
+.word h2{font:400 clamp(28px,4.2vw,44px)/1.12 Titre,Georgia,serif;margin:0 0 18px}
+#env{display:block;width:min(100%,330px);margin:auto;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#env svg{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 14px #a8285f40)}
+#env span{display:block;margin-top:14px}
+#env:focus-visible{outline:3px solid #4a2272;border-radius:12px}
+#letter{max-width:560px;margin:auto;padding:28px 24px;border-radius:8px;background:#fffaf4;box-shadow:0 14px 30px #a8285f33;animation:open .6s ease-out}
+@keyframes open{from{transform:translateY(30px) scaleY(.4);opacity:0}}
+#letter p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+#letter .t{font:400 25px/1.35 Titre,Georgia,serif;margin:12px 0}
+#letter .g{color:#a8285f;font-size:19px}
+.old{max-width:560px;margin:22px auto 0;text-align:left}
+.old summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:4px}
+.old p{margin:0;padding:12px 0;border-top:1px solid #dda995;white-space:pre-line;overflow-wrap:anywhere}
+.old b{display:block;font-weight:500;color:#a8285f}
+.mine{max-width:560px;margin:34px auto 0}
+label{display:block}.mine label{font:400 23px/1.2 Titre,Georgia,serif;margin-bottom:12px}
+textarea,input,select{display:block;width:100%;min-height:50px;padding:12px 14px;border:1.5px solid #a98bb5;border-radius:14px;background:#fffaf4;color:var(--night);color-scheme:light;font:500 17px/1.4 Texte,system-ui,sans-serif}
+textarea{min-height:120px;resize:vertical}
+.btn{min-height:50px;margin-top:14px;padding:0 26px;border:0;border-radius:99px;background:#4a2272;color:#fff6ec;font:inherit;cursor:pointer}
+.btn:disabled{opacity:.55}
+textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid #a8285f;outline-offset:2px}
+[role=status]{min-height:1.4em;margin:10px 0 0}
+</style>
+<section class="word" id="word">
+<h2 id="wh"></h2>
+<p id="none" hidden></p>
+<button id="env" hidden><svg viewBox="0 0 330 210" aria-hidden="true"><rect width="330" height="210" rx="14" fill="#ee6f70"/><path fill="#f58c86" d="M0 200 130 96H200L330 200Q328 210 316 210H14Q2 210 0 200Z"/><path fill="#d9535f" d="M4 6Q8 0 16 0H314Q322 0 326 6L178 124Q165 134 152 124Z"/><circle cx="165" cy="118" r="32" fill="#a8285f"/><path transform="translate(165 118) scale(.42) translate(-170 -76)" fill="#fff6ec" d="M170 108C128 78 130 44 151 44 162 44 170 53 170 60 170 53 178 44 189 44 210 44 212 78 170 108Z"/></svg><span>Touche l’enveloppe pour l’ouvrir</span></button>
+<div id="letter" hidden tabindex="-1"><p id="wd"></p><p class="t" id="wt"></p><p class="g" id="wg"></p></div>
+<form class="mine" id="mine"><label for="txt" id="txtl"></label>
+<textarea id="txt" maxlength="1500" placeholder="Écris ici…"></textarea>
+<button class="btn" id="save">Envoyer</button><p id="say" role="status"></p></form>
+<details class="old" id="old" hidden><summary>Relire nos mots d’avant</summary><div id="olds"></div></details>
+</section>
+<section class="story">
+<h2>Depuis le 20 mai 2025, on ne s’est plus quittés</h2>
+<div class="love"><svg class="talk" viewBox="0 0 340 130" aria-hidden="true">
+<path d="M112 58C132 30 208 30 228 58" fill="none" stroke="#4a2272" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 8"/>
+<path fill="#4a2272" d="M34 20H92A22 22 0 0 1 114 42V64A22 22 0 0 1 92 86H52L28 108 32 86A22 22 0 0 1 12 64V42A22 22 0 0 1 34 20Z"/>
+<path fill="#ee6f70" d="M306 20H248A22 22 0 0 0 226 42V64A22 22 0 0 0 248 86H288L312 108 308 86A22 22 0 0 0 328 64V42A22 22 0 0 0 306 20Z"/>
+<g fill="#fff6ec"><circle cx="43" cy="53" r="6"/><circle cx="63" cy="53" r="6"/><circle cx="83" cy="53" r="6"/><circle cx="257" cy="53" r="6"/><circle cx="277" cy="53" r="6"/><circle cx="297" cy="53" r="6"/></g>
+<path class="heart" fill="#ce1f4f" d="M170 108C128 78 130 44 151 44 162 44 170 53 170 60 170 53 178 44 189 44 210 44 212 78 170 108Z"/></svg><button id="love" aria-label="Envoyer des petits cœurs"></button></div>
+<p id="sent" role="status">Touche le cœur</p>
+<p class="since"><b id="since"></b> jours à se parler</p>
+<div class="road"><i id="bar"></i><svg id="here" viewBox="125 40 90 72" aria-hidden="true"><path fill="#ce1f4f" stroke="#fff6ec" stroke-width="6" d="M170 108C128 78 130 44 151 44 162 44 170 53 170 60 170 53 178 44 189 44 210 44 212 78 170 108Z"/></svg></div>
+<div class="steps"><p><b>20 mai 2025</b>Nos premiers mots</p><p><b>27 janvier 2027</b>Le grand jour</p></div>
+</section>
+<style>
+.space{background:#4a2272;color:var(--ink);padding:36px 20px 48px}
+.space>*{max-width:640px;margin-inline:auto}
+.space details{border-bottom:1px solid #ffffff40}
+.space summary{min-height:56px;display:flex;align-items:center;cursor:pointer;font:400 22px/1.2 Titre,Georgia,serif}
+.space summary::after{content:"+";margin-left:auto;font-size:28px}.space [open]>summary::after{content:"–"}
+.space label{margin:14px 0 6px}.space .btn{background:#ffe4cf;color:var(--night)}
+.space details>:last-child{margin-bottom:22px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;margin-top:20px}
+#grid img{display:block;width:100%;aspect-ratio:.74;object-fit:cover;border-radius:12px}
+#grid button{width:100%;min-height:44px;border:0;background:none;color:inherit;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}
+#gate{position:fixed;inset:0;z-index:30;overflow:auto;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(#1d1245,#4a2272 40%,#a83a7c 75%,#ee6f70)}
+#gate form{width:min(100%,360px);text-align:center}
+#gate h2{font:400 34px/1.1 Titre,Georgia,serif;margin:0 0 26px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:0;padding:0;margin:0 0 18px}
+.who label{position:relative}.who input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.who span{display:grid;place-items:center;min-height:64px;border:2px solid #fff6ec;border-radius:18px;font:400 23px/1 Titre,Georgia,serif}
+.who :checked+span{background:#fff6ec;color:var(--night)}.who :focus-visible+span{outline:3px solid #ff9d8a;outline-offset:3px}
+#gate .btn{width:100%;background:#fff6ec;color:var(--night)}
+#gate label.c{text-align:left;margin-bottom:6px}
+</style>
+<section class="space">
+<details><summary>Nos photos</summary>
+<label for="side">Dans quel hublot ?</label><select id="side"><option value="boris">Boris</option><option value="darisca">Darisca</option></select>
+<label for="pics">Choisir une ou plusieurs photos</label><input type="file" id="pics" accept="image/*" multiple>
+<p id="psay" role="status"></p><div id="grid"></div></details>
+<details id="trip2" hidden><summary>Infos du voyage</summary><form id="info">
+<label for="arr">Arrivée (heure du Cameroun)</label><input type="datetime-local" id="arr" required>
+<label for="air">Compagnie aérienne</label><input id="air" maxlength="60">
+<button class="btn">Enregistrer</button><p id="isay" role="status"></p></form></details>
+<button class="btn" id="out">Se déconnecter</button>
+</section>
+<div id="gate"><p id="wait">Un instant…</p>
+<form id="login" hidden><h2>Qui est là ?</h2>
+<fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label></fieldset>
+<label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
+<button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
+<script type="module" src="app.js"></script>
+</body></html>
