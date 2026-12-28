@@ -61,7 +61,7 @@ $('love').onclick=e=>{
 const ro=new ResizeObserver(fly);ro.observe($('trip'));
 
 // ---------- Mots du jour ----------
-let words=[],shown='',typed=false;
+let words=[],shown='',redo=false;
 const today=()=>new Date(Date.now()+36e5).toISOString().slice(0,10); // heure du Cameroun
 const long=d=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
 const drawWords=()=>{
@@ -72,14 +72,16 @@ const drawWords=()=>{
   if(shown!==key||!key){shown=key;$('env').hidden=!theirs;$('letter').hidden=true}
   if(theirs){$('wd').textContent=long(t);$('wt').textContent=theirs.text;$('wg').textContent=NAMES[other]}
   $('txtl').textContent='Ton mot du jour pour '+NAMES[other];
-  if(!typed)$('txt').value=mine?mine.text:'';
-  $('save').textContent=mine?'Modifier':'Envoyer';
+  const sent=!!mine&&!redo; // mot déjà envoyé : le champ est vidé et caché, on montre le mot
+  $('txt').hidden=$('save').hidden=sent;$('sentw').hidden=!sent;$('sentt').textContent=mine?mine.text:'';
+  $('save').textContent=mine?'Enregistrer':'Envoyer';
   const old=words.filter(w=>w.date<t).sort((a,b)=>b.date.localeCompare(a.date)||a.who.localeCompare(b.who));
   $('old').hidden=!old.length;
   $('olds').replaceChildren(...old.map(w=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=long(w.date)+', '+(NAMES[w.who]||'');p.append(b,w.text);return p}));
 };
 $('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('letter').focus({preventScroll:true})};
-$('txt').oninput=()=>{typed=true;$('say').textContent=''};
+$('txt').oninput=()=>$('say').textContent='';
+$('redo').onclick=()=>{const m=words.find(w=>w.date===today()&&w.who===me);redo=true;$('txt').value=m?m.text:'';$('say').textContent='';drawWords();$('txt').focus()};
 
 // ---------- Programme ----------
 // date : "2027-01-31", ou "2027-02-04/2027-02-05" pour plusieurs jours, ou "" si à choisir
@@ -123,7 +125,7 @@ $('add').onsubmit=async e=>{
   e.preventDefault();const a=$('d1').value,b=$('d2').value,old=editing;
   const v={titre:$('ti').value.trim(),date:a&&b&&b>a?a+'/'+b:a,heure:$('hr').value,lieu:$('li').value.trim(),note:$('no').value.trim(),fait:old?!!old.fait:false,par:old?old.par||me:me,at:old?old.at||Date.now():Date.now()};
   if(!v.titre)return;
-  $('addb').disabled=true;if(await run(()=>saveAct(old&&old.id,v)))clearAct();$('addb').disabled=false;
+  $('addb').disabled=true;if(await run(()=>saveAct(old&&old.id,v))){clearAct();$('asay').textContent=old?'Modification enregistrée.':'Activité ajoutée.'}$('addb').disabled=false;
 };
 const iso=t=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t.trim());if(!m)return null;
   const s=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'),d=new Date(s+'T12:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===s?s:null};
@@ -168,7 +170,7 @@ const shrink=async f=>{
 };
 
 // ---------- Connexion et base de données ----------
-let api,stops=[];
+let api,stops=[],trip=null;
 const boot=async()=>{
   if(!firebaseConfig.apiKey||!firebaseConfig.projectId){$('wait').textContent='Il reste à remplir le fichier config.js .';return}
   const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+'firebase-'+n+'.js')));
@@ -183,14 +185,14 @@ const boot=async()=>{
     stops.forEach(f=>f());stops=[];
     me=user?(user.email||'').split('@')[0]:'';
     if(!NAMES[me]){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
-    other=me==='boris'?'darisca':'boris';typed=false;shown='';words=[];
+    other=me==='boris'?'darisca':'boris';redo=false;$('txt').value='';clearAct();shown='';words=[];
     $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();
     stops=[
       F.onSnapshot(F.collection(db,'mots'),s=>{words=s.docs.map(d=>d.data());drawWords()},fail),
       F.onSnapshot(F.collection(db,'activites'),s=>{acts=s.docs.map(d=>({id:d.id,...d.data()}));drawActs()},()=>{$('asay').textContent='Impossible de lire le programme. Vérifie que les dernières règles Firestore sont publiées.'}),
       F.onSnapshot(F.collection(db,'photos'),s=>{photos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);drawPhotos()},fail),
       F.onSnapshot(F.doc(db,'infos','voyage'),s=>{const v=s.data()||{};if(v.arrival)target=Date.parse(v.arrival+':00+01:00');
-        $('arr').value=new Date(target+36e5).toISOString().slice(0,16);$('air').value=v.airline||'';showTrip(v.airline);tick();fly();story()},fail)
+        trip={arrival:v.arrival||new Date(target+36e5).toISOString().slice(0,16),airline:v.airline||''};$('now').textContent='Remplis seulement ce qui change. Un champ vide garde la valeur actuelle.';showTrip(v.airline);tick();fly();story()},fail)
     ];
   });
   $('login').onsubmit=async e=>{
@@ -205,7 +207,7 @@ $('mine').onsubmit=async e=>{
   e.preventDefault();const text=$('txt').value.trim(),date=today();
   if(!text){$('say').textContent='Écris d’abord ton mot.';return}
   $('save').disabled=true;
-  try{await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});typed=false;$('say').textContent='Envoyé. '+NAMES[other]+' peut le lire.'}
+  try{await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});redo=false;$('txt').value='';drawWords();$('say').textContent='Envoyé. '+NAMES[other]+' peut le lire.'}
   catch{$('say').textContent='L’envoi a échoué. Ton texte est gardé, réessaie.'}
   $('save').disabled=false;
 };
@@ -219,9 +221,11 @@ $('pics').onchange=async e=>{
   e.target.value='';$('pics').disabled=false;
 };
 $('info').onsubmit=async e=>{
-  e.preventDefault();
-  try{await api.set('infos','voyage',{arrival:$('arr').value.slice(0,16),airline:$('air').value.trim()});$('isay').textContent='Enregistré.'}
-  catch{$('isay').textContent='L’enregistrement a échoué, réessaie.'}
+  e.preventDefault();const arrival=$('arr').value.slice(0,16),airline=$('air').value.trim();
+  if(!trip){$('isay').textContent='Attends que la page soit chargée, puis réessaie.';return}
+  if(!arrival&&!airline){$('isay').textContent='Remplis au moins un champ.';return}
+  try{await api.set('infos','voyage',{arrival:arrival||trip.arrival,airline:airline||trip.airline});$('info').reset();$('isay').textContent='Enregistré.'}
+  catch{$('isay').textContent='L’enregistrement a échoué. Réessaie.'}
 };
-let day=today();setInterval(()=>{if(me&&day!==today()){day=today();typed=false;drawWords();drawActs()}},30000);
+let day=today();setInterval(()=>{if(me&&day!==today()){day=today();redo=false;drawWords();drawActs()}},30000);
 boot().catch(()=>{$('wait').textContent='La page n’a pas pu se charger. Vérifie ta connexion et recharge.'});

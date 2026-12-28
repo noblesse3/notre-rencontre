@@ -121,6 +121,7 @@ h1{font:400 clamp(31px,4.6vw,52px)/1.1 Titre,Georgia,serif;text-align:center;mar
 label{display:block}.mine label{font:400 23px/1.2 Titre,Georgia,serif;margin-bottom:12px}
 textarea,input,select{display:block;width:100%;min-height:50px;padding:12px 14px;border:1.5px solid #a98bb5;border-radius:14px;background:#fffaf4;color:var(--night);color-scheme:light;font:500 17px/1.4 Texte,system-ui,sans-serif}
 textarea{min-height:120px;resize:vertical}
+#sentt{margin:0;padding:18px;border-radius:14px;background:#fffaf4;white-space:pre-line;overflow-wrap:anywhere}
 .btn{min-height:50px;margin-top:14px;padding:0 26px;border:0;border-radius:99px;background:#4a2272;color:#fff6ec;font:inherit;cursor:pointer}
 .btn:disabled{opacity:.55}
 textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid #a8285f;outline-offset:2px}
@@ -133,7 +134,8 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <div id="letter" hidden tabindex="-1"><p id="wd"></p><p class="t" id="wt"></p><p class="g" id="wg"></p></div>
 <form class="mine" id="mine"><label for="txt" id="txtl"></label>
 <textarea id="txt" maxlength="1500" placeholder="Écris ici…"></textarea>
-<button class="btn" id="save">Envoyer</button><p id="say" role="status"></p></form>
+<button class="btn" id="save">Envoyer</button>
+<div id="sentw" hidden><p id="sentt"></p><button class="btn" type="button" id="redo">Modifier mon mot</button></div><p id="say" role="status"></p></form>
 <details class="old" id="old" hidden><summary>Relire nos mots d’avant</summary><div id="olds"></div></details>
 </section>
 <section class="story">
@@ -211,8 +213,8 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <label for="side">Dans quel hublot ?</label><select id="side"><option value="boris">Boris</option><option value="darisca">Darisca</option></select>
 <label for="pics">Choisir une ou plusieurs photos</label><input type="file" id="pics" accept="image/*" multiple>
 <p id="psay" role="status"></p><div id="grid"></div></details>
-<details id="trip2" hidden><summary>Infos du voyage</summary><form id="info">
-<label for="arr">Arrivée (heure du Cameroun)</label><input type="datetime-local" id="arr" required>
+<details id="trip2" hidden><summary>Infos du voyage</summary><form id="info"><p id="now"></p>
+<label for="arr">Arrivée (heure du Cameroun)</label><input type="datetime-local" id="arr">
 <label for="air">Compagnie aérienne</label><input id="air" maxlength="60">
 <button class="btn">Enregistrer</button><p id="isay" role="status"></p></form></details>
 <button class="btn" id="out">Se déconnecter</button>
@@ -222,5 +224,5 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label></fieldset>
 <label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
 <button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body></html>
