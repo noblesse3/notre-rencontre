@@ -64,6 +64,33 @@ const ro=new ResizeObserver(fly);ro.observe($('trip'));
 let words=[],shown='',redo=false;
 const today=()=>new Date(Date.now()+36e5).toISOString().slice(0,10); // heure du Cameroun
 const long=d=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+// Carnet : tous les mots, du plus récent au plus ancien. Le mot du jour de l'autre reste
+// dans son enveloppe tant qu'elle n'a pas été ouverte.
+const sealed=w=>w.date===today()&&w.who===other&&$('letter').hidden;
+const days=()=>[...new Set(words.map(w=>w.date))].sort().reverse().map(d=>[d,words.filter(w=>w.date===d).sort((a,b)=>a.who.localeCompare(b.who))]);
+const drawBook=()=>{
+  $('nb').textContent=words.length+(words.length>1?' mots':' mot');$('dl').hidden=!words.length;$('ld').max=today();
+  $('olds').replaceChildren(...days().map(([d,ws])=>{
+    const s=document.createElement('div'),t=document.createElement('h3');s.className='day';t.textContent=long(d)+' '+d.slice(0,4);s.append(t);
+    for(const w of ws){const p=document.createElement('p'),b=document.createElement('b');b.textContent=NAMES[w.who]||'';p.append(b,sealed(w)?'À découvrir dans l’enveloppe':w.text);s.append(p)}
+    return s}));
+  if(!words.length)$('olds').textContent='Vos mots se rangeront ici, jour après jour.';
+};
+$('dl').onclick=()=>{
+  const txt='NOTRE CARNET DE MOTS\r\nBoris et Darisca\r\n\r\n'+days().reverse().map(([d,ws])=>(long(d)+' '+d.slice(0,4)).toUpperCase()+'\r\n\r\n'+ws.filter(w=>!sealed(w)).map(w=>NAMES[w.who]+' :\r\n'+w.text.replace(/\r?\n/g,'\r\n')).join('\r\n\r\n')).join('\r\n\r\n--------------------\r\n\r\n')+'\r\n';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/plain;charset=utf-8'}));a.download='notre-carnet-de-mots.txt';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+};
+$('late').onsubmit=async e=>{
+  e.preventDefault();const date=$('ld').value,text=$('lt').value.trim(),btn=$('late').querySelector('.btn');
+  if(!text)return;
+  if(date>=today()){$('bsay').textContent='Choisis un jour passé. Le mot d’aujourd’hui s’écrit plus haut.';return}
+  if(words.some(w=>w.date===date&&w.who===me)){$('bsay').textContent='Tu as déjà un mot pour ce jour.';return}
+  btn.disabled=true;
+  try{await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});$('late').reset();$('bsay').textContent='Mot ajouté au carnet.'}
+  catch{$('bsay').textContent='L’ajout a échoué. Ton texte est gardé, réessaie.'}
+  btn.disabled=false;
+};
 const drawWords=()=>{
   const t=today(),theirs=words.find(w=>w.date===t&&w.who===other),mine=words.find(w=>w.date===t&&w.who===me);
   $('wh').textContent='Un mot de '+NAMES[other];
@@ -75,11 +102,9 @@ const drawWords=()=>{
   const sent=!!mine&&!redo; // mot déjà envoyé : le champ est vidé et caché, on montre le mot
   $('txt').hidden=$('save').hidden=sent;$('sentw').hidden=!sent;$('sentt').textContent=mine?mine.text:'';
   $('save').textContent=mine?'Enregistrer':'Envoyer';
-  const old=words.filter(w=>w.date<t).sort((a,b)=>b.date.localeCompare(a.date)||a.who.localeCompare(b.who));
-  $('old').hidden=!old.length;
-  $('olds').replaceChildren(...old.map(w=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=long(w.date)+', '+(NAMES[w.who]||'');p.append(b,w.text);return p}));
+  drawBook();
 };
-$('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('letter').focus({preventScroll:true})};
+$('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('letter').focus({preventScroll:true});drawBook()};
 $('txt').oninput=()=>$('say').textContent='';
 $('redo').onclick=()=>{const m=words.find(w=>w.date===today()&&w.who===me);redo=true;$('txt').value=m?m.text:'';$('say').textContent='';drawWords();$('txt').focus()};
 
@@ -185,7 +210,7 @@ const boot=async()=>{
     stops.forEach(f=>f());stops=[];
     me=user?(user.email||'').split('@')[0]:'';
     if(!NAMES[me]){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
-    other=me==='boris'?'darisca':'boris';redo=false;$('txt').value='';clearAct();shown='';words=[];
+    other=me==='boris'?'darisca':'boris';redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];
     $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();
     stops=[
       F.onSnapshot(F.collection(db,'mots'),s=>{words=s.docs.map(d=>d.data());drawWords()},fail),
