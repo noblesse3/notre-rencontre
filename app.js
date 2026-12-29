@@ -155,13 +155,43 @@ const margin=a=>(a.prevu||0)-a.reel,tone=g=>g<0?'bad':g>0?'good':'';
 const marginText=a=>{const g=margin(a),s=g>0?'+':'';
   return(g<0?'Dépassement ':'Marge ')+s+cash(g)+(a.prevu?' ('+(g<0?'-':s)+num(Math.round(Math.abs(g)/a.prevu*1000)/10)+'\u00a0%)':'')};
 const drawBudget=()=>{
-  const all=acts.map(money),sum=(l,f)=>l.reduce((n,a)=>n+f(a),0),done=all.filter(a=>a.reel!=null),g=sum(done,margin);
-  const rows=[['Total prévu',sum(all,a=>a.prevu||0)]];
-  if(done.length)rows.push(['Déjà dépensé',sum(done,a=>a.reel)],[g<0?'Dépassement à ce jour':'Marge à ce jour',g,tone(g)]);
-  $('bud').hidden=!all.some(a=>a.prevu!=null||a.reel!=null);
+  const all=acts.map(money),sum=(l,f)=>l.reduce((n,a)=>n+f(a),0),done=all.filter(a=>a.reel!=null),more=sum(extras(),x=>x.montant),g=sum(done,margin)-more;
+  const rows=[['Prévu pour le séjour',sum(all,a=>a.prevu||0)]];
+  if(done.length||more)rows.push(['Dépensé à ce jour',sum(done,a=>a.reel)+more],['Dont imprévus',more],[g<0?'Dépassement à ce jour':'Marge à ce jour',g,tone(g)]);
+  $('bud').hidden=!more&&!all.some(a=>a.prevu!=null||a.reel!=null);drawExtras();
   $('bud').replaceChildren(...rows.map(([t,n,c])=>{const d=el('div','',t);d.append(el('b',c,cash(n)));return d}));
 };
-for(const i of ['cp','cr'])$(i).onblur=()=>{const n=amount($(i).value);$(i).value=n==null?'':num(n)};
+// Imprévus : rangés aussi dans « budgets » (donc privés), identifiant imprevu_…, un document par dépense
+const extras=()=>boss()?Object.entries(costs).filter(([,x])=>x.imprevu).map(([id,x])=>({...x,id})):[];
+let fixing=null;
+const clearExtra=()=>{fixing=null;$('imp').reset();$('id1').value=today();$('impb').textContent='Ajouter';$('impt').textContent='Ajouter un imprévu';$('impx').hidden=true};
+const drawExtras=()=>{
+  const l=extras().sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at),out=[];
+  for(const d of new Set(l.map(x=>x.date))){
+    const day=l.filter(x=>x.date===d),h=el('h3','',long(d));h.append(el('span','',cash(day.reduce((n,x)=>n+x.montant,0))));out.push(h);
+    for(const x of day){
+      const p=el('p','',x.quoi),row=el('div','row'),e=el('button','','Modifier'),r=el('button','','Supprimer');p.append(el('b','',cash(x.montant)));
+      e.type=r.type='button';
+      e.onclick=()=>{fixing=x;$('id1').value=x.date;$('im').value=num(x.montant);$('iq').value=x.quoi;$('impb').textContent='Enregistrer';$('impt').textContent='Modifier l’imprévu';$('impx').hidden=false;$('impsay').textContent='';$('imps').scrollIntoView({block:'start'});$('im').focus({preventScroll:true})};
+      r.onclick=async()=>{if(!r.dataset.ok){r.dataset.ok=1;r.textContent='Confirmer la suppression ?';return}
+        if(fixing&&fixing.id===x.id)clearExtra();
+        try{$('impsay').textContent=await api.del('budgets',x.id)?'Dépense supprimée.':SLOW}catch{$('impsay').textContent='La suppression a échoué. Réessaie.'}};
+      row.append(e,r);out.push(p,row);
+    }
+  }
+  $('ilist').replaceChildren(...out);
+};
+$('impx').onclick=()=>{clearExtra();$('impsay').textContent=''};
+$('imp').onsubmit=async e=>{
+  e.preventDefault();const say=t=>$('impsay').textContent=t,montant=amount($('im').value),quoi=$('iq').value.trim(),old=fixing;
+  if(!montant)return say('Entre un montant en FCFA.');if(!quoi)return say('Décris la dépense.');
+  $('impb').disabled=true;
+  try{const ok=await api.set('budgets',old?old.id:'imprevu_'+api.id('budgets'),{imprevu:true,date:$('id1').value,montant,quoi,at:old?old.at:Date.now()});
+    clearExtra();say(ok?(old?'Modification enregistrée.':'Dépense ajoutée.'):SLOW)}
+  catch(x){say(x&&x.code==='permission-denied'?'Firebase a refusé. Les règles ne sont pas encore à jour.':'L’enregistrement a échoué. Réessaie.')}
+  $('impb').disabled=false;
+};
+for(const i of ['cp','cr','im'])$(i).onblur=()=>{const n=amount($(i).value);$(i).value=n==null?'':num(n)};
 const drawActs=()=>{
   drawBudget();
   const key=a=>a.date||'9999';
@@ -305,7 +335,7 @@ const boot=async()=>{
   U.onAuthStateChanged(auth,user=>{
     stops.forEach(f=>f());stops=[];
     me=user?(user.email||'').split('@')[0]:'';
-    costs={};costsReady=actsReady=false;moved.clear();acts=[];photos=[];$('cwarn').hidden=true;$('money').hidden=$('pwbox').hidden=!boss();$('pw').reset();$('pwsay').textContent='';drawActs();
+    costs={};costsReady=actsReady=false;moved.clear();acts=[];photos=[];$('cwarn').hidden=true;$('money').hidden=$('pwbox').hidden=$('imps').hidden=!boss();$('imps').open=false;clearExtra();$('impsay').textContent='';$('pw').reset();$('pwsay').textContent='';drawActs();
     if(!NAMES[me]){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
     other=me==='boris'?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];
     $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();drawBell();
@@ -368,12 +398,12 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=13;
+const VERSION=14;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{
     const {v}=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();
-    if(!(v>VERSION)||[...document.querySelectorAll('textarea,#ti,#li,#cp,#cr,#air,#code,#pw input')].some(e=>e.value))return;
+    if(!(v>VERSION)||[...document.querySelectorAll('textarea,#ti,#li,#cp,#cr,#im,#iq,#air,#code,#pw input')].some(e=>e.value))return;
     const last=+(sessionStorage.getItem('maj')||0);if(Date.now()-last<120000)return;
     sessionStorage.setItem('maj',Date.now());location.replace(location.pathname+'?v='+v+'-'+Date.now());
   }catch{}
@@ -381,5 +411,5 @@ const fresh=async()=>{
 fresh();setInterval(fresh,300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 addEventListener('pageshow',e=>{if(e.persisted)fresh()});
-let day=today();setInterval(()=>{if(me&&day!==today()){day=today();redo=false;drawWords();drawActs()}},30000);
+let day=today();setInterval(()=>{if(me&&day!==today()){if(!$('im').value&&!$('iq').value&&!fixing)$('id1').value=today();day=today();redo=false;drawWords();drawActs()}},30000);
 boot().catch(()=>{$('wait').textContent='La page n’a pas pu se charger. Vérifie ta connexion et recharge.'});

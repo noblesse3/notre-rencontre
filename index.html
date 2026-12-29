@@ -208,6 +208,11 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 #bud{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px 20px;margin-block:0 26px;padding:18px;border-radius:16px;background:#fff6ec;color:var(--night)}
 #bud b{display:block;font:400 23px/1.25 Titre,Georgia,serif}
 #bud .good,#acts .gap.good{color:#0b6246}#bud .bad,#acts .gap.bad{color:#a3122f}
+#imps{margin-bottom:26px;border-bottom:1px solid #ffffff45}
+#ilist h3{display:flex;justify-content:space-between;gap:12px;margin:0;padding:14px 0 4px;border-top:1px solid #ffffff45;font:500 17px/1.3 Texte,system-ui,sans-serif;color:#ffd9b0}
+#ilist p{display:flex;justify-content:space-between;gap:16px;margin:6px 0 0;overflow-wrap:anywhere}
+#ilist p b{flex:none;font-weight:500}
+#ilist .row{margin:0 0 8px}
 #acts .cost{margin-top:6px}
 #acts .gap{display:inline-block;margin:6px 0 2px;padding:5px 13px;border-radius:99px;background:#fff6ec;color:var(--night)}
 .plan details{border-top:1px solid #ffffff45}
@@ -222,6 +227,11 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <h2>Notre programme au pays</h2>
 <p id="cwarn" hidden>Le budget est bloqué : les règles Firebase ne sont pas encore à jour.</p>
 <div id="bud" hidden></div>
+<details id="imps" hidden><summary id="impt">Ajouter un imprévu</summary><form id="imp">
+<div class="two"><div><label for="id1">Jour</label><input type="date" id="id1" required></div><div><label for="im">Montant (FCFA)</label><input id="im" inputmode="numeric" maxlength="15" required></div></div>
+<label for="iq">Description</label><input id="iq" maxlength="200" placeholder="Taxi, pharmacie, cadeau…" required>
+<button class="btn" id="impb">Ajouter</button><button class="btn" type="button" id="impx" hidden>Annuler</button><p id="impsay" role="status"></p></form>
+<div id="ilist"></div></details>
 <ol id="acts"></ol><p id="asay" role="status"></p>
 <details id="adder"><summary id="addt">Ajouter une activité</summary><form id="add">
 <label for="ti">Quoi ?</label><input id="ti" maxlength="200" required>
@@ -278,5 +288,5 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label></fieldset>
 <label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
 <button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body></html>
