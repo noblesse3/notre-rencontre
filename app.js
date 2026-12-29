@@ -136,8 +136,23 @@ const withLinks=t=>{const p=el('p');
   return p};
 const until=(a,b)=>{const n=x=>Math.round((Date.parse(x)-Date.parse(today()))/864e5),i=n(a);
   return i>1?'Dans '+i+' jours':i===1?'Demain':n(b)>=0?'C’est aujourd’hui':'Passé'};
+// Budget en FCFA : prevu avant l'activité, reel une fois passée. Marge = prevu - reel
+const num=n=>Math.abs(n).toLocaleString('fr-FR').replace(/\s/g,'\u00a0'),cash=n=>(n<0?'-':'')+num(n)+'\u00a0FCFA';
+const amount=s=>{const t=s.replace(/[.,]\d{1,2}\s*$/,'').replace(/\D/g,'');return t?+t:null};
+const margin=a=>(a.prevu||0)-a.reel,tone=g=>g<0?'bad':g>0?'good':'';
+const marginText=a=>{const g=margin(a),s=g>0?'+':'';
+  return(g<0?'Dépassement ':'Marge ')+s+cash(g)+(a.prevu?' ('+(g<0?'-':s)+num(Math.round(Math.abs(g)/a.prevu*1000)/10)+'\u00a0%)':'')};
+const drawBudget=()=>{
+  const sum=(l,f)=>l.reduce((n,a)=>n+f(a),0),done=acts.filter(a=>a.reel!=null),g=sum(done,margin);
+  const rows=[['Total prévu',sum(acts,a=>a.prevu||0)]];
+  if(done.length)rows.push(['Déjà dépensé',sum(done,a=>a.reel)],[g<0?'Dépassement à ce jour':'Marge à ce jour',g,tone(g)]);
+  $('bud').hidden=!acts.some(a=>a.prevu!=null||a.reel!=null);
+  $('bud').replaceChildren(...rows.map(([t,n,c])=>{const d=el('div','',t);d.append(el('b',c,cash(n)));return d}));
+};
+for(const i of ['cp','cr'])$(i).onblur=()=>{const n=amount($(i).value);$(i).value=n==null?'':num(n)};
 const saveAct=(id,v)=>{const {id:_,...d}=v;return id?api.set('activites',id,d):api.add('activites',d)};
 const drawActs=()=>{
+  drawBudget();
   const key=a=>a.date||'9999';
   const list=[...acts].sort((a,b)=>key(a).localeCompare(key(b))||(a.heure||'').localeCompare(b.heure||'')||a.at-b.at);
   $('acts').replaceChildren(...list.map(a=>{
@@ -149,12 +164,16 @@ const drawActs=()=>{
     const where=[a.heure&&a.heure.replace(':','h'),a.lieu].filter(Boolean).join(', ');
     if(where)c.append(el('p','',where));if(a.note)c.append(withLinks(a.note));
     if(a.fait)c.append(el('p','in','C’est fait'));else if(s)c.append(el('p','in',until(s,f)));
+    const cost=[a.prevu!=null&&'Prévu : '+cash(a.prevu),a.reel!=null&&'Réel : '+cash(a.reel)].filter(Boolean).join('\n');
+    if(cost)c.append(el('p','cost',cost));if(a.reel!=null)c.append(el('p','gap '+tone(margin(a)),marginText(a)));
     const row=el('div','row'),ok=el('button','',a.fait?'Décocher':'Cocher'),ed=el('button','','Modifier'),rm=el('button','','Supprimer');
     ok.onclick=()=>run(()=>saveAct(a.id,{...a,fait:!a.fait}));
-    ed.onclick=()=>{editing=a;$('addt').textContent='Modifier l’activité';$('addb').textContent='Enregistrer';$('addx').hidden=false;
-      $('ti').value=a.titre;$('d1').value=s||'';$('d2').value=f&&f!==s?f:'';$('hr').value=a.heure||'';$('li').value=a.lieu||'';$('no').value=a.note||'';
-      $('adder').open=true;$('adder').scrollIntoView({block:'start'});$('ti').focus({preventScroll:true})};
+    const edit=field=>{editing=a;$('addt').textContent='Modifier l’activité';$('addb').textContent='Enregistrer';$('addx').hidden=false;
+      $('ti').value=a.titre;$('d1').value=s||'';$('d2').value=f&&f!==s?f:'';$('hr').value=a.heure||'';$('li').value=a.lieu||'';$('no').value=a.note||'';$('cp').value=a.prevu==null?'':num(a.prevu);$('cr').value=a.reel==null?'':num(a.reel);
+      $('adder').open=true;if(field==='cr'){$('cr').scrollIntoView({block:'center'});$('cr').focus({preventScroll:true})}else{$('adder').scrollIntoView({block:'start'});$('ti').focus({preventScroll:true})}};
+    ed.onclick=()=>edit();
     rm.onclick=()=>{if(!rm.dataset.ok){rm.dataset.ok=1;rm.textContent='Confirmer la suppression ?';return}run(()=>api.del('activites',a.id))};
+    if(a.reel==null&&(a.fait||s&&s<=today())){const pay=el('button','','Entrer le coût réel');pay.onclick=()=>edit('cr');row.append(pay)}
     row.append(ok,ed,rm);c.append(row);li.append(box,c);return li;
   }));
   if(!list.length)$('acts').append(el('p','','Rien de prévu pour l’instant. Ajoutez votre première activité.'));
@@ -166,6 +185,7 @@ $('add').onsubmit=async e=>{
   e.preventDefault();const a=$('d1').value,b=$('d2').value,old=editing;
   const v={titre:$('ti').value.trim(),date:a&&b&&b>a?a+'/'+b:a,heure:$('hr').value,lieu:$('li').value.trim(),note:$('no').value.trim(),fait:old?!!old.fait:false,par:old?old.par||me:me,at:old?old.at||Date.now():Date.now()};
   if(!v.titre)return;
+  const prevu=amount($('cp').value),reel=amount($('cr').value);if(prevu!=null)v.prevu=prevu;if(reel!=null)v.reel=reel;
   $('addb').disabled=true;if(await run(()=>saveAct(old&&old.id,v))){clearAct();if(!$('asay').textContent)$('asay').textContent=old?'Modification enregistrée.':'Activité ajoutée.'}$('addb').disabled=false;
 };
 const iso=t=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t.trim());if(!m)return null;
@@ -317,12 +337,12 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=11;
+const VERSION=12;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{
     const {v}=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();
-    if(!(v>VERSION)||[...document.querySelectorAll('textarea,#ti,#li,#air,#code')].some(e=>e.value))return;
+    if(!(v>VERSION)||[...document.querySelectorAll('textarea,#ti,#li,#cp,#cr,#air,#code')].some(e=>e.value))return;
     const last=+(sessionStorage.getItem('maj')||0);if(Date.now()-last<120000)return;
     sessionStorage.setItem('maj',Date.now());location.replace(location.pathname+'?v='+v+'-'+Date.now());
   }catch{}
