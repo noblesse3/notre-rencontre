@@ -3,6 +3,7 @@ const V='https://www.gstatic.com/firebasejs/10.14.1/';
 const NAMES={boris:'Boris',darisca:'Darisca'};
 const $=i=>document.getElementById(i);
 let me='',other='';
+const guest=()=>me==='visiteur'; // compte qui lit seulement ; les règles Firestore bloquent toute écriture
 
 // ---------- Compte à rebours ----------
 let target=Date.parse('2027-01-27T21:55:00+01:00');
@@ -75,7 +76,7 @@ const sealed=w=>w.date===today()&&w.who===other&&$('letter').hidden;
 const days=()=>[...new Set(words.map(w=>w.date))].sort().reverse().map(d=>[d,words.filter(w=>w.date===d).sort((a,b)=>a.who.localeCompare(b.who))]);
 let limit=7;const unfolded=new Set(); // jours affichés et jours dépliés
 const drawBook=()=>{
-  $('nb').textContent=words.length+(words.length>1?' mots':' mot');$('dl').hidden=!words.length;$('ld').max=today();
+  $('nb').textContent=words.length+(words.length>1?' mots':' mot');$('dlb').hidden=!words.length;$('ld').max=today();
   const all=days(),list=all.slice(0,limit);$('more').hidden=all.length<=limit;
   $('olds').replaceChildren(...list.map(([d,ws])=>{
     const s=document.createElement('details'),t=document.createElement('summary'),n=document.createElement('span');s.className='day';
@@ -83,10 +84,10 @@ const drawBook=()=>{
     s.open=unfolded.has(d);s.ontoggle=()=>s.open?unfolded.add(d):unfolded.delete(d);
     for(const w of ws){const p=document.createElement('p'),b=document.createElement('b');b.textContent=NAMES[w.who]||'';p.append(b,sealed(w)?'À découvrir dans l’enveloppe':w.text);s.append(p)}
     return s}));
-  if(!words.length)$('olds').textContent='Vos mots se rangeront ici, jour après jour.';
+  if(!words.length)$('olds').textContent=guest()?'Aucun mot pour l’instant.':'Vos mots se rangeront ici, jour après jour.';
 };
 $('more').onclick=()=>{limit+=14;drawBook()};
-$('dl').onclick=()=>{
+$('dlb').onclick=()=>{
   const txt='NOTRE CARNET DE MOTS\r\nBoris et Darisca\r\n\r\n'+days().reverse().map(([d,ws])=>(long(d)+' '+d.slice(0,4)).toUpperCase()+'\r\n\r\n'+ws.filter(w=>!sealed(w)).map(w=>NAMES[w.who]+' :\r\n'+w.text.replace(/\r?\n/g,'\r\n')).join('\r\n\r\n')).join('\r\n\r\n--------------------\r\n\r\n')+'\r\n';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/plain;charset=utf-8'}));a.download='notre-carnet-de-mots.txt';
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
@@ -102,6 +103,12 @@ $('late').onsubmit=async e=>{
   btn.disabled=false;
 };
 const drawWords=()=>{
+  if(guest()){ // pas d'enveloppe : le carnet est ouvert sur le jour le plus récent
+    $('wh').textContent='Les mots de Boris et Darisca';$('none').hidden=ready;$('none').textContent='Chargement…';
+    $('env').hidden=$('letter').hidden=$('toast').hidden=true;document.title=TITLE;
+    if(words.length&&!shown){shown=days()[0][0];unfolded.add(shown);$('book').open=true}
+    return drawBook();
+  }
   const t=today(),theirs=words.find(w=>w.date===t&&w.who===other),mine=words.find(w=>w.date===t&&w.who===me);
   $('wh').textContent='Un mot de '+NAMES[other];
   $('none').hidden=!!theirs;$('none').textContent=ready?NAMES[other]+' n’a pas encore écrit aujourd’hui.':'Chargement…';
@@ -235,7 +242,7 @@ const drawActs=()=>{
     if(boss()&&m.reel==null&&(a.fait||s&&s<=today())){const pay=el('button','','Entrer le coût réel');pay.onclick=()=>edit('cr');row.append(pay)}
     if(may(a))row.append(ok,ed,rm);c.append(row);li.append(box,c);return li;
   }));
-  if(!list.length)$('acts').append(el('p','','Rien de prévu pour l’instant. Ajoutez votre première activité.'));
+  if(!list.length)$('acts').append(el('p','','Rien de prévu pour l’instant.'+(guest()?'':' Ajoutez votre première activité.')));
 };
 const run=async f=>{$('asay').textContent='';try{if(!await f())$('asay').textContent=SLOW;return true}catch(e){$('asay').textContent=e&&e.code==='permission-denied'?'Firebase a refusé l’enregistrement. Rien n’a été changé.':'L’enregistrement a échoué. Réessaie.';return false}};
 const clearAct=()=>{editing=null;$('add').reset();$('addt').textContent='Ajouter une activité';$('addb').textContent='Ajouter';$('addx').hidden=true;$('adder').open=false};
@@ -367,10 +374,11 @@ const boot=async()=>{
     stops.forEach(f=>f());stops=[];
     me=user?(user.email||'').split('@')[0]:'';
     costs={};costsReady=actsReady=false;moved.clear();acts=[];photos=[];$('cwarn').hidden=true;$('money').hidden=$('pwbox').hidden=$('imps').hidden=!boss();$('imps').open=false;clearExtra();$('impsay').textContent='';$('pw').reset();$('pwsay').textContent='';drawActs();
-    if(!NAMES[me]){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
-    other=me==='boris'?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];
-    $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();drawBell();
-    if(canPush()&&Notification.permission==='granted')subscribe().catch(()=>{});
+    document.body.classList.toggle('guest',guest());unfolded.clear();
+    if(!NAMES[me]&&!guest()){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
+    other=guest()?'':boss()?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];
+    $('gate').hidden=true;$('side').value=guest()?'boris':me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();drawBell();
+    if(!guest()&&canPush()&&Notification.permission==='granted')subscribe().catch(()=>{});
     let later=()=>{later=()=>{};stops.push(watch(F.collection(db,'photos'),s=>{photos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);drawPhotos()},fail))};
     const wait=setTimeout(()=>later(),6000);
     stops=[
@@ -429,7 +437,7 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=16;
+const VERSION=17;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{
