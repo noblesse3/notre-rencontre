@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function boris() {
+      return request.auth != null && request.auth.token.email == 'boris@example.com';
+    }
+    function darisca() {
+      return request.auth != null && request.auth.token.email == 'darisca@example.com';
+    }
+    function moi() {
+      return boris() ? 'boris' : 'darisca';
+    }
+
+    // Budget : Boris seulement
+    match /budgets/{id} {
+      allow read, write: if boris();
+    }
+    // Darisca ajoute, et ne change que ce qu'elle a ajouté
+    match /activites/{id} {
+      allow read: if boris() || darisca();
+      allow create: if boris() || (darisca() && request.resource.data.par == 'darisca');
+      allow update: if boris() || (darisca() && resource.data.par == 'darisca' && request.resource.data.par == 'darisca');
+      allow delete: if boris() || (darisca() && resource.data.par == 'darisca');
+    }
+    match /photos/{id} {
+      allow read: if boris() || darisca();
+      allow create: if boris() || (darisca() && request.resource.data.par == 'darisca');
+      allow update: if boris();
+      allow delete: if boris() || (darisca() && resource.data.par == 'darisca');
+    }
+    // Chacun écrit ses propres mots
+    match /mots/{id} {
+      allow read: if boris() || darisca();
+      allow create, update: if (boris() || darisca())
+        && request.resource.data.who == moi()
+        && id == request.resource.data.date + '_' + moi();
+    }
+    match /infos/{id} {
+      allow read: if boris() || darisca();
+      allow write: if boris();
+    }
+    match /abonnements/{id} {
+      allow read, write: if boris() || darisca();
+    }
+  }
+}

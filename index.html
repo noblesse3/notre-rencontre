@@ -220,13 +220,14 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 </style>
 <section class="plan" id="plan">
 <h2>Notre programme au pays</h2>
+<p id="cwarn" hidden>Le budget est bloqué : les règles Firebase ne sont pas encore à jour.</p>
 <div id="bud" hidden></div>
 <ol id="acts"></ol><p id="asay" role="status"></p>
 <details id="adder"><summary id="addt">Ajouter une activité</summary><form id="add">
 <label for="ti">Quoi ?</label><input id="ti" maxlength="200" required>
 <div class="two"><div><label for="d1">Le</label><input type="date" id="d1"></div><div><label for="d2">Jusqu’au</label><input type="date" id="d2"></div></div>
 <div class="two"><div><label for="hr">Heure</label><input type="time" id="hr"></div><div><label for="li">Où ?</label><input id="li" maxlength="120"></div></div>
-<div class="two"><div><label for="cp">Coût prévu (FCFA)</label><input id="cp" inputmode="numeric" maxlength="15"></div><div><label for="cr">Coût réel (FCFA), après l’activité</label><input id="cr" inputmode="numeric" maxlength="15"></div></div>
+<div class="two" id="money" hidden><div><label for="cp">Coût prévu (FCFA)</label><input id="cp" inputmode="numeric" maxlength="15"></div><div><label for="cr">Coût réel (FCFA), après l’activité</label><input id="cr" inputmode="numeric" maxlength="15"></div></div>
 <label for="no">Note (un lien collé ici devient un bouton)</label><textarea id="no" maxlength="600"></textarea>
 <button class="btn" id="addb">Ajouter</button><button class="btn" type="button" id="addx" hidden>Annuler</button></form></details>
 <details id="paster"><summary>Coller une liste</summary><form id="paste">
@@ -264,6 +265,11 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <label for="arr">Arrivée (heure du Cameroun)</label><input type="datetime-local" id="arr">
 <label for="air">Compagnie aérienne</label><input id="air" maxlength="60">
 <button class="btn">Enregistrer</button><p id="isay" role="status"></p></form></details>
+<details id="pwbox" hidden><summary>Changer mon code secret</summary><form id="pw">
+<label for="pw0">Code actuel</label><input type="password" id="pw0" autocomplete="current-password" required>
+<label for="pw1">Nouveau code (6 caractères au moins)</label><input type="password" id="pw1" autocomplete="new-password" minlength="6" required>
+<label for="pw2">Nouveau code, encore une fois</label><input type="password" id="pw2" autocomplete="new-password" minlength="6" required>
+<button class="btn">Changer le code</button><p id="pwsay" role="status"></p></form></details>
 <button class="btn" id="out">Se déconnecter</button>
 </section>
 <button id="toast" type="button" hidden></button>
@@ -272,5 +278,5 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label></fieldset>
 <label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
 <button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body></html>

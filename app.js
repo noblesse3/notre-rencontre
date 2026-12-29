@@ -137,20 +137,31 @@ const withLinks=t=>{const p=el('p');
 const until=(a,b)=>{const n=x=>Math.round((Date.parse(x)-Date.parse(today()))/864e5),i=n(a);
   return i>1?'Dans '+i+' jours':i===1?'Demain':n(b)>=0?'C’est aujourd’hui':'Passé'};
 // Budget en FCFA : prevu avant l'activité, reel une fois passée. Marge = prevu - reel
+// Visible par Boris seulement : les coûts sont dans la collection « budgets » (même identifiant
+// que l'activité), que les règles Firestore interdisent à Darisca. Voir firestore.rules.
+let costs={},costsReady=false,actsReady=false;const moved=new Set();
+const boss=()=>me==='boris',may=x=>boss()||x.par===me; // Darisca ne modifie que ce qu'elle a ajouté
+const old$=a=>a.prevu!=null||a.reel!=null; // ancien rangement, dans l'activité même
+const money=a=>boss()?costs[a.id]||(old$(a)?a:{}):{};
+const bare=a=>{const {id,prevu,reel,...d}=a;return d};
+const pick$=a=>{const d={};if(a.prevu!=null)d.prevu=a.prevu;if(a.reel!=null)d.reel=a.reel;return d};
+// Sort les anciens coûts des activités, d'un seul bloc : copie dans budgets et effacement ensemble
+const move=()=>{if(!boss()||!costsReady||!actsReady)return;
+  for(const a of acts)if(old$(a)&&!moved.has(a.id)){moved.add(a.id);
+    api.batch([...(costs[a.id]?[]:[['budgets',a.id,pick$(a)]]),['activites',a.id,bare(a)]]).catch(()=>moved.delete(a.id))}};
 const num=n=>Math.abs(n).toLocaleString('fr-FR').replace(/\s/g,'\u00a0'),cash=n=>(n<0?'-':'')+num(n)+'\u00a0FCFA';
 const amount=s=>{const t=s.replace(/[.,]\d{1,2}\s*$/,'').replace(/\D/g,'');return t?+t:null};
 const margin=a=>(a.prevu||0)-a.reel,tone=g=>g<0?'bad':g>0?'good':'';
 const marginText=a=>{const g=margin(a),s=g>0?'+':'';
   return(g<0?'Dépassement ':'Marge ')+s+cash(g)+(a.prevu?' ('+(g<0?'-':s)+num(Math.round(Math.abs(g)/a.prevu*1000)/10)+'\u00a0%)':'')};
 const drawBudget=()=>{
-  const sum=(l,f)=>l.reduce((n,a)=>n+f(a),0),done=acts.filter(a=>a.reel!=null),g=sum(done,margin);
-  const rows=[['Total prévu',sum(acts,a=>a.prevu||0)]];
+  const all=acts.map(money),sum=(l,f)=>l.reduce((n,a)=>n+f(a),0),done=all.filter(a=>a.reel!=null),g=sum(done,margin);
+  const rows=[['Total prévu',sum(all,a=>a.prevu||0)]];
   if(done.length)rows.push(['Déjà dépensé',sum(done,a=>a.reel)],[g<0?'Dépassement à ce jour':'Marge à ce jour',g,tone(g)]);
-  $('bud').hidden=!acts.some(a=>a.prevu!=null||a.reel!=null);
+  $('bud').hidden=!all.some(a=>a.prevu!=null||a.reel!=null);
   $('bud').replaceChildren(...rows.map(([t,n,c])=>{const d=el('div','',t);d.append(el('b',c,cash(n)));return d}));
 };
 for(const i of ['cp','cr'])$(i).onblur=()=>{const n=amount($(i).value);$(i).value=n==null?'':num(n)};
-const saveAct=(id,v)=>{const {id:_,...d}=v;return id?api.set('activites',id,d):api.add('activites',d)};
 const drawActs=()=>{
   drawBudget();
   const key=a=>a.date||'9999';
@@ -164,29 +175,31 @@ const drawActs=()=>{
     const where=[a.heure&&a.heure.replace(':','h'),a.lieu].filter(Boolean).join(', ');
     if(where)c.append(el('p','',where));if(a.note)c.append(withLinks(a.note));
     if(a.fait)c.append(el('p','in','C’est fait'));else if(s)c.append(el('p','in',until(s,f)));
-    const cost=[a.prevu!=null&&'Prévu : '+cash(a.prevu),a.reel!=null&&'Réel : '+cash(a.reel)].filter(Boolean).join('\n');
-    if(cost)c.append(el('p','cost',cost));if(a.reel!=null)c.append(el('p','gap '+tone(margin(a)),marginText(a)));
+    const m=money(a),cost=[m.prevu!=null&&'Prévu : '+cash(m.prevu),m.reel!=null&&'Réel : '+cash(m.reel)].filter(Boolean).join('\n');
+    if(cost)c.append(el('p','cost',cost));if(m.reel!=null)c.append(el('p','gap '+tone(margin(m)),marginText(m)));
     const row=el('div','row'),ok=el('button','',a.fait?'Décocher':'Cocher'),ed=el('button','','Modifier'),rm=el('button','','Supprimer');
-    ok.onclick=()=>run(()=>saveAct(a.id,{...a,fait:!a.fait}));
+    ok.onclick=()=>run(()=>{const {id,...d}=a;return api.set('activites',id,{...d,fait:!a.fait})});
     const edit=field=>{editing=a;$('addt').textContent='Modifier l’activité';$('addb').textContent='Enregistrer';$('addx').hidden=false;
-      $('ti').value=a.titre;$('d1').value=s||'';$('d2').value=f&&f!==s?f:'';$('hr').value=a.heure||'';$('li').value=a.lieu||'';$('no').value=a.note||'';$('cp').value=a.prevu==null?'':num(a.prevu);$('cr').value=a.reel==null?'':num(a.reel);
+      $('ti').value=a.titre;$('d1').value=s||'';$('d2').value=f&&f!==s?f:'';$('hr').value=a.heure||'';$('li').value=a.lieu||'';$('no').value=a.note||'';$('cp').value=m.prevu==null?'':num(m.prevu);$('cr').value=m.reel==null?'':num(m.reel);
       $('adder').open=true;if(field==='cr'){$('cr').scrollIntoView({block:'center'});$('cr').focus({preventScroll:true})}else{$('adder').scrollIntoView({block:'start'});$('ti').focus({preventScroll:true})}};
     ed.onclick=()=>edit();
-    rm.onclick=()=>{if(!rm.dataset.ok){rm.dataset.ok=1;rm.textContent='Confirmer la suppression ?';return}run(()=>api.del('activites',a.id))};
-    if(a.reel==null&&(a.fait||s&&s<=today())){const pay=el('button','','Entrer le coût réel');pay.onclick=()=>edit('cr');row.append(pay)}
-    row.append(ok,ed,rm);c.append(row);li.append(box,c);return li;
+    rm.onclick=()=>{if(!rm.dataset.ok){rm.dataset.ok=1;rm.textContent='Confirmer la suppression ?';return}run(()=>api.batch([['activites',a.id],...(boss()&&costs[a.id]?[['budgets',a.id]]:[])]))};
+    if(boss()&&m.reel==null&&(a.fait||s&&s<=today())){const pay=el('button','','Entrer le coût réel');pay.onclick=()=>edit('cr');row.append(pay)}
+    if(may(a))row.append(ok,ed,rm);c.append(row);li.append(box,c);return li;
   }));
   if(!list.length)$('acts').append(el('p','','Rien de prévu pour l’instant. Ajoutez votre première activité.'));
 };
-const run=async f=>{$('asay').textContent='';try{if(!await f())$('asay').textContent=SLOW;return true}catch{$('asay').textContent='L’enregistrement a échoué. Réessaie.';return false}};
+const run=async f=>{$('asay').textContent='';try{if(!await f())$('asay').textContent=SLOW;return true}catch(e){$('asay').textContent=e&&e.code==='permission-denied'?'Firebase a refusé l’enregistrement. Rien n’a été changé.':'L’enregistrement a échoué. Réessaie.';return false}};
 const clearAct=()=>{editing=null;$('add').reset();$('addt').textContent='Ajouter une activité';$('addb').textContent='Ajouter';$('addx').hidden=true;$('adder').open=false};
 $('addx').onclick=clearAct;
 $('add').onsubmit=async e=>{
   e.preventDefault();const a=$('d1').value,b=$('d2').value,old=editing;
   const v={titre:$('ti').value.trim(),date:a&&b&&b>a?a+'/'+b:a,heure:$('hr').value,lieu:$('li').value.trim(),note:$('no').value.trim(),fait:old?!!old.fait:false,par:old?old.par||me:me,at:old?old.at||Date.now():Date.now()};
   if(!v.titre)return;
-  const prevu=amount($('cp').value),reel=amount($('cr').value);if(prevu!=null)v.prevu=prevu;if(reel!=null)v.reel=reel;
-  $('addb').disabled=true;if(await run(()=>saveAct(old&&old.id,v))){clearAct();if(!$('asay').textContent)$('asay').textContent=old?'Modification enregistrée.':'Activité ajoutée.'}$('addb').disabled=false;
+  const prevu=amount($('cp').value),reel=amount($('cr').value);
+  const id=old?old.id:api.id('activites'),ops=[['activites',id,v]];
+  if(boss()){if(prevu!=null||reel!=null)ops.push(['budgets',id,pick$({prevu,reel})]);else if(costs[id])ops.push(['budgets',id])}
+  $('addb').disabled=true;if(await run(()=>api.batch(ops))){clearAct();if(!$('asay').textContent)$('asay').textContent=old?'Modification enregistrée.':'Activité ajoutée.'}$('addb').disabled=false;
 };
 const iso=t=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t.trim());if(!m)return null;
   const s=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'),d=new Date(s+'T12:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===s?s:null};
@@ -214,7 +227,7 @@ const drawPhotos=()=>{
     const d=document.createElement('div'),e=new Image(),b=document.createElement('button');
     e.src=p.data;e.alt='Photo de '+NAMES[p.side];b.textContent='Supprimer';
     b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer ?';return}b.disabled=true;try{await api.del('photos',p.id)}catch{b.disabled=false;b.textContent='Réessayer'}};
-    d.append(e,b);return d}));
+    d.append(e);if(may(p))d.append(b);return d}));
 };
 const next=box=>{const a=[...$(box).querySelectorAll('img')];if(a.length<2)return;
   const i=a.findIndex(e=>e.classList.contains('on')),n=a[(i+1)%a.length];if(!n.naturalWidth)return;
@@ -272,6 +285,9 @@ const boot=async()=>{
       if(isNew)p.then(()=>notify()).catch(()=>{});
       return soon(p)},
     add:(c,v)=>soon(F.addDoc(F.collection(db,c),v)),
+    id:c=>F.doc(F.collection(db,c)).id,
+    // Plusieurs écritures d'un seul bloc : [collection, id, valeur], sans valeur = suppression
+    batch:l=>{const b=F.writeBatch(db);for(const [c,id,v] of l)v?b.set(F.doc(db,c,id),v):b.delete(F.doc(db,c,id));return soon(b.commit())},
     del:(c,id)=>soon(F.deleteDoc(F.doc(db,c,id)))
   };
   notify=async()=>{await fetch('/.netlify/functions/notifier',{method:'POST',headers:{authorization:'Bearer '+await auth.currentUser.getIdToken()}})};
@@ -289,6 +305,7 @@ const boot=async()=>{
   U.onAuthStateChanged(auth,user=>{
     stops.forEach(f=>f());stops=[];
     me=user?(user.email||'').split('@')[0]:'';
+    costs={};costsReady=actsReady=false;moved.clear();acts=[];photos=[];$('cwarn').hidden=true;$('money').hidden=$('pwbox').hidden=!boss();$('pw').reset();$('pwsay').textContent='';drawActs();
     if(!NAMES[me]){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
     other=me==='boris'?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];
     $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();drawBell();
@@ -297,16 +314,30 @@ const boot=async()=>{
     const wait=setTimeout(()=>later(),6000);
     stops=[
       watch(F.collection(db,'mots'),s=>live(s,()=>{ready=true;words=s.docs.map(d=>d.data());drawWords()}),fail),
-      watch(F.collection(db,'activites'),s=>live(s,()=>{acts=s.docs.map(d=>({id:d.id,...d.data()}));drawActs();if(!s.metadata||!s.metadata.fromCache||acts.length)later()}),fail),
+      watch(F.collection(db,'activites'),s=>live(s,()=>{acts=s.docs.map(d=>({id:d.id,...d.data()}));actsReady=!(s.metadata&&s.metadata.fromCache);drawActs();move();if(actsReady||acts.length)later()}),fail),
       watch(F.doc(db,'infos','voyage'),s=>{if(!s.data()&&s.metadata&&s.metadata.fromCache)return;const v=s.data()||{};if(v.arrival)target=Date.parse(v.arrival+':00+01:00');
         trip={arrival:v.arrival||new Date(target+36e5).toISOString().slice(0,16),airline:v.airline||''};$('now').textContent='Remplis seulement ce qui change. Un champ vide garde la valeur actuelle.';showTrip(v.airline);tick();fly();story()},fail)
     ];
+    if(boss())stops.push(watch(F.collection(db,'budgets'),s=>{
+      costs=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));costsReady=!(s.metadata&&s.metadata.fromCache);if(costsReady)$('cwarn').hidden=true;drawActs();move();
+    },e=>{if(e&&e.code==='permission-denied')$('cwarn').hidden=false}));
     stops.push(()=>{clearTimeout(wait);later=()=>{}});
   });
   $('login').onsubmit=async e=>{
     e.preventDefault();const b=$('login').querySelector('.btn');b.disabled=true;$('gsay').textContent='';
     try{await U.signInWithEmailAndPassword(auth,new FormData($('login')).get('who')+'@example.com',$('code').value);$('code').value=''}
     catch(x){$('gsay').textContent=x.code==='auth/network-request-failed'?'Pas de connexion internet.':x.code==='auth/too-many-requests'?'Trop d’essais. Attends quelques minutes.':/credential|password|user-not-found/.test(x.code)?'Ce n’est pas le bon code.':'Connexion impossible ('+(x.code||'erreur')+').'}
+    b.disabled=false;
+  };
+  $('pw').onsubmit=async e=>{
+    e.preventDefault();const say=t=>$('pwsay').textContent=t,b=$('pw').querySelector('.btn'),now=$('pw0').value,neu=$('pw1').value;
+    if(neu!==$('pw2').value)return say('Les deux nouveaux codes sont différents.');
+    if(neu===now)return say('Choisis un code différent de l’actuel.');
+    b.disabled=true;say('Un instant…');
+    try{
+      await U.reauthenticateWithCredential(auth.currentUser,U.EmailAuthProvider.credential(auth.currentUser.email,now));
+      await U.updatePassword(auth.currentUser,neu);$('pw').reset();say('Code changé. Utilise le nouveau à ta prochaine connexion.');
+    }catch(x){const c=(x&&x.code)||'';say(/credential|wrong-password/.test(c)?'Le code actuel n’est pas le bon.':/weak|password-does-not/.test(c)?'Ce code est trop simple. Mets au moins 6 caractères.':c==='auth/network-request-failed'?'Pas de connexion internet. Ton code n’a pas changé.':c==='auth/too-many-requests'?'Trop d’essais. Attends quelques minutes.':'Le changement a échoué ('+(c||'erreur')+').')}
     b.disabled=false;
   };
   $('out').onclick=()=>U.signOut(auth);
@@ -323,7 +354,7 @@ $('pics').onchange=async e=>{
   const files=[...e.target.files],side=$('side').value;let ok=0;$('pics').disabled=true;
   for(const f of files){
     $('psay').textContent='Envoi '+(ok+1)+' sur '+files.length+'…';
-    try{await api.add('photos',{side,data:await shrink(f),at:Date.now()});ok++}catch{}
+    try{await api.add('photos',{side,data:await shrink(f),par:me,at:Date.now()});ok++}catch{}
   }
   $('psay').textContent=ok===files.length?(ok>1?ok+' photos ajoutées.':'Photo ajoutée.'):ok+' sur '+files.length+' ajoutées. Réessaie les autres en format JPG.';
   e.target.value='';$('pics').disabled=false;
@@ -337,12 +368,12 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=12;
+const VERSION=13;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{
     const {v}=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();
-    if(!(v>VERSION)||[...document.querySelectorAll('textarea,#ti,#li,#cp,#cr,#air,#code')].some(e=>e.value))return;
+    if(!(v>VERSION)||[...document.querySelectorAll('textarea,#ti,#li,#cp,#cr,#air,#code,#pw input')].some(e=>e.value))return;
     const last=+(sessionStorage.getItem('maj')||0);if(Date.now()-last<120000)return;
     sessionStorage.setItem('maj',Date.now());location.replace(location.pathname+'?v='+v+'-'+Date.now());
   }catch{}
