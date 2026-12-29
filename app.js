@@ -273,6 +273,19 @@ const shrink=async f=>{
   return c.toDataURL('image/jpeg',.84);
 };
 
+// ---------- Œil : voir le code pendant la saisie ----------
+// Le code redevient caché à l'envoi du formulaire et quand on quitte la page
+const eyes=[...document.querySelectorAll('input[type=password]')].map(i=>{
+  const w=el('div','pw'),b=el('button','eye');i.before(w);w.append(i,b);b.type='button';b.setAttribute('aria-controls',i.id);
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="bar" d="M4 20 20 4"/></svg>';
+  const see=v=>{i.type=v?'text':'password';b.setAttribute('aria-pressed',v);b.setAttribute('aria-label','Voir le code');b.title=v?'Cacher le code':'Voir le code'};
+  i.autocapitalize='none';i.spellcheck=false;i.setAttribute('autocorrect','off');see(false);
+  b.onpointerdown=e=>e.preventDefault(); // garde le clavier ouvert
+  b.onclick=()=>see(i.type==='password');
+  i.form.addEventListener('submit',()=>see(false));i.form.addEventListener('reset',()=>see(false));
+  return see});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)eyes.forEach(f=>f(false))});
+
 // ---------- Connexion et base de données ----------
 let api,stops=[],trip=null;
 // Rend true quand c'est enregistré en ligne, false si le réseau tarde : le téléphone garde
@@ -398,7 +411,7 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=14;
+const VERSION=15;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{

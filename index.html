@@ -264,6 +264,12 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 .who span{display:grid;place-items:center;min-height:64px;border:2px solid #fff6ec;border-radius:18px;font:400 23px/1 Titre,Georgia,serif}
 .who :checked+span{background:#fff6ec;color:var(--night)}.who :focus-visible+span{outline:3px solid #ff9d8a;outline-offset:3px}
 #gate .btn{width:100%;background:#fff6ec;color:var(--night)}
+.pw{position:relative}.pw input{padding-right:58px}
+.pw input::-ms-reveal{display:none}
+.eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:48px;height:44px;padding:0;border:0;border-radius:12px;background:none;color:#4a2272;cursor:pointer}
+.eye:focus-visible{outline:3px solid #a8285f}
+.eye svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.eye[aria-pressed=true] .bar{display:none}
 #gate label.c{text-align:left;margin-bottom:6px}
 </style>
 <section class="space">
@@ -288,5 +294,5 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label></fieldset>
 <label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
 <button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body></html>
