@@ -158,11 +158,29 @@ const drawBudget=()=>{
   const all=acts.map(money),sum=(l,f)=>l.reduce((n,a)=>n+f(a),0),done=all.filter(a=>a.reel!=null),more=sum(extras(),x=>x.montant),g=sum(done,margin)-more;
   const rows=[['Prévu pour le séjour',sum(all,a=>a.prevu||0)]];
   if(done.length||more)rows.push(['Dépensé à ce jour',sum(done,a=>a.reel)+more],['Dont imprévus',more],[g<0?'Dépassement à ce jour':'Marge à ce jour',g,tone(g)]);
-  $('bud').hidden=!more&&!all.some(a=>a.prevu!=null||a.reel!=null);drawExtras();
+  $('bud').hidden=!more&&!all.some(a=>a.prevu!=null||a.reel!=null);drawExtras();drawRecap();
   $('bud').replaceChildren(...rows.map(([t,n,c])=>{const d=el('div','',t);d.append(el('b',c,cash(n)));return d}));
 };
 // Imprévus : rangés aussi dans « budgets » (donc privés), identifiant imprevu_…, un document par dépense
 const extras=()=>boss()?Object.entries(costs).filter(([,x])=>x.imprevu).map(([id,x])=>({...x,id})):[];
+// Tableau : une ligne par activité, puis par imprévu, dans l'ordre des dates
+const drawRecap=()=>{
+  const short=d=>fmt(d,{day:'numeric',month:'short'}),when=d=>d?d.split('/').map(short).join(' – '):'Date à choisir';
+  const put=(n,sign)=>n==null?'–':(n<0?'-':sign&&n>0?'+':'')+num(n);
+  const t=el('table'),line=(name,sub,p,r,g)=>{const tr=el('tr'),h=el('th','',name);h.scope='row';if(sub)h.append(el('small','',sub));
+    tr.append(h,el('td','',put(p)),el('td','',put(r)),el('td',g==null?'':tone(g),put(g,1)));return tr};
+  const part=x=>{const tr=el('tr','part'),h=el('th','',x);h.colSpan=4;h.scope='rowgroup';tr.append(h);return tr};
+  const head=el('thead'),hr=el('tr'),body=el('tbody'),foot=el('tfoot');
+  for(const x of ['Dépense','Prévu','Réel','Marge']){const h=el('th','',x);h.scope='col';hr.append(h)}head.append(hr);
+  const list=[...acts].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.heure||'').localeCompare(b.heure||'')||a.at-b.at),ex=extras().sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at);
+  let p=0,r=0,g=0;
+  if(list.length)body.append(part('Activités'));
+  for(const a of list){const m=money(a),k=m.reel==null?null:margin(m);p+=m.prevu||0;r+=m.reel||0;g+=k||0;body.append(line(a.titre,when(a.date),m.prevu,m.reel,k))}
+  if(ex.length)body.append(part('Imprévus'));
+  for(const x of ex){r+=x.montant;g-=x.montant;body.append(line(x.quoi,short(x.date),null,x.montant,-x.montant))}
+  foot.append(line('Total','',p,r,g));t.append(head,body,foot,el('caption','','Montants en FCFA. Un tiret veut dire : pas de montant.'));
+  $('recap').hidden=!boss()||!(list.length||ex.length);$('sheet').replaceChildren(t);
+};
 let fixing=null;
 const clearExtra=()=>{fixing=null;$('imp').reset();$('id1').value=today();$('impb').textContent='Ajouter';$('impt').textContent='Ajouter un imprévu';$('impx').hidden=true};
 const drawExtras=()=>{
@@ -411,7 +429,7 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=15;
+const VERSION=16;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{
