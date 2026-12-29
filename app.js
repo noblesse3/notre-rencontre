@@ -92,7 +92,7 @@ $('late').onsubmit=async e=>{
   if(date>=today()){$('bsay').textContent='Choisis un jour passé. Le mot d’aujourd’hui s’écrit plus haut.';return}
   if(words.some(w=>w.date===date&&w.who===me)){$('bsay').textContent='Tu as déjà un mot pour ce jour.';return}
   btn.disabled=true;
-  try{await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});$('late').reset();$('bsay').textContent='Mot ajouté au carnet.'}
+  try{const ok=await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});$('late').reset();$('bsay').textContent=ok?'Mot ajouté au carnet.':SLOW}
   catch{$('bsay').textContent='L’ajout a échoué. Ton texte est gardé, réessaie.'}
   btn.disabled=false;
 };
@@ -148,14 +148,14 @@ const drawActs=()=>{
   }));
   if(!list.length)$('acts').append(el('p','','Rien de prévu pour l’instant. Ajoutez votre première activité.'));
 };
-const run=async f=>{$('asay').textContent='';try{await f();return true}catch{$('asay').textContent='L’enregistrement a échoué. Réessaie.';return false}};
+const run=async f=>{$('asay').textContent='';try{if(!await f())$('asay').textContent=SLOW;return true}catch{$('asay').textContent='L’enregistrement a échoué. Réessaie.';return false}};
 const clearAct=()=>{editing=null;$('add').reset();$('addt').textContent='Ajouter une activité';$('addb').textContent='Ajouter';$('addx').hidden=true;$('adder').open=false};
 $('addx').onclick=clearAct;
 $('add').onsubmit=async e=>{
   e.preventDefault();const a=$('d1').value,b=$('d2').value,old=editing;
   const v={titre:$('ti').value.trim(),date:a&&b&&b>a?a+'/'+b:a,heure:$('hr').value,lieu:$('li').value.trim(),note:$('no').value.trim(),fait:old?!!old.fait:false,par:old?old.par||me:me,at:old?old.at||Date.now():Date.now()};
   if(!v.titre)return;
-  $('addb').disabled=true;if(await run(()=>saveAct(old&&old.id,v))){clearAct();$('asay').textContent=old?'Modification enregistrée.':'Activité ajoutée.'}$('addb').disabled=false;
+  $('addb').disabled=true;if(await run(()=>saveAct(old&&old.id,v))){clearAct();if(!$('asay').textContent)$('asay').textContent=old?'Modification enregistrée.':'Activité ajoutée.'}$('addb').disabled=false;
 };
 const iso=t=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t.trim());if(!m)return null;
   const s=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'),d=new Date(s+'T12:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===s?s:null};
@@ -201,6 +201,12 @@ const shrink=async f=>{
 
 // ---------- Connexion et base de données ----------
 let api,stops=[],trip=null;
+// Rend true quand c'est enregistré en ligne, false si le réseau tarde : le téléphone garde
+// alors la modification et l'envoie dès que possible, sans bloquer la page.
+const soon=p=>{let late=false;
+  p.catch(()=>{if(late){$('alert').textContent='Un enregistrement a été refusé. Vérifie ta dernière modification.';$('alert').hidden=false}});
+  return Promise.race([p.then(()=>true),new Promise(ok=>setTimeout(()=>{late=true;ok(false)},3500))])};
+const SLOW='Gardé sur ce téléphone. L’envoi se fera dès que le réseau revient.';
 const boot=async()=>{
   if(!firebaseConfig.apiKey||!firebaseConfig.projectId){$('wait').textContent='Il reste à remplir le fichier config.js .';return}
   const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+'firebase-'+n+'.js')));
@@ -208,9 +214,9 @@ const boot=async()=>{
     try{return F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch{return F.getFirestore(app)}})();
   const watch=(q,f,e)=>F.onSnapshot(q,{includeMetadataChanges:true},f,e);
   api={
-    set:(c,id,v)=>F.setDoc(F.doc(db,c,id),v),
-    add:(c,v)=>F.addDoc(F.collection(db,c),v),
-    del:(c,id)=>F.deleteDoc(F.doc(db,c,id))
+    set:(c,id,v)=>soon(F.setDoc(F.doc(db,c,id),v)),
+    add:(c,v)=>soon(F.addDoc(F.collection(db,c),v)),
+    del:(c,id)=>soon(F.deleteDoc(F.doc(db,c,id)))
   };
   // Un message clair en haut de page si la base refuse l'accès ou ne répond pas
   const warn=t=>{$('alert').textContent=t;$('alert').hidden=!t};
@@ -251,7 +257,7 @@ $('mine').onsubmit=async e=>{
   e.preventDefault();const text=$('txt').value.trim(),date=today();
   if(!text){$('say').textContent='Écris d’abord ton mot.';return}
   $('save').disabled=true;
-  try{await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});redo=false;$('txt').value='';drawWords();$('say').textContent='Envoyé. '+NAMES[other]+' peut le lire.'}
+  try{const ok=await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});redo=false;$('txt').value='';drawWords();$('say').textContent=ok?'Envoyé. '+NAMES[other]+' peut le lire.':SLOW}
   catch{$('say').textContent='L’envoi a échoué. Ton texte est gardé, réessaie.'}
   $('save').disabled=false;
 };
@@ -268,12 +274,12 @@ $('info').onsubmit=async e=>{
   e.preventDefault();const arrival=$('arr').value.slice(0,16),airline=$('air').value.trim();
   if(!trip){$('isay').textContent='Attends que la page soit chargée, puis réessaie.';return}
   if(!arrival&&!airline){$('isay').textContent='Remplis au moins un champ.';return}
-  try{await api.set('infos','voyage',{arrival:arrival||trip.arrival,airline:airline||trip.airline});$('info').reset();$('isay').textContent='Enregistré.'}
+  try{const ok=await api.set('infos','voyage',{arrival:arrival||trip.arrival,airline:airline||trip.airline});$('info').reset();$('isay').textContent=ok?'Enregistré.':SLOW}
   catch{$('isay').textContent='L’enregistrement a échoué. Réessaie.'}
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=9;
+const VERSION=10;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{
