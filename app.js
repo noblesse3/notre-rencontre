@@ -1,4 +1,4 @@
-import {firebaseConfig} from './config.js';
+import {firebaseConfig,pushKey} from './config.js';
 const V='https://www.gstatic.com/firebasejs/10.14.1/';
 const NAMES={boris:'Boris',darisca:'Darisca'};
 const $=i=>document.getElementById(i);
@@ -73,14 +73,19 @@ const long=d=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{weekday:'long
 // dans son enveloppe tant qu'elle n'a pas été ouverte.
 const sealed=w=>w.date===today()&&w.who===other&&$('letter').hidden;
 const days=()=>[...new Set(words.map(w=>w.date))].sort().reverse().map(d=>[d,words.filter(w=>w.date===d).sort((a,b)=>a.who.localeCompare(b.who))]);
+let limit=7;const unfolded=new Set(); // jours affichés et jours dépliés
 const drawBook=()=>{
   $('nb').textContent=words.length+(words.length>1?' mots':' mot');$('dl').hidden=!words.length;$('ld').max=today();
-  $('olds').replaceChildren(...days().map(([d,ws])=>{
-    const s=document.createElement('div'),t=document.createElement('h3');s.className='day';t.textContent=long(d)+' '+d.slice(0,4);s.append(t);
+  const all=days(),list=all.slice(0,limit);$('more').hidden=all.length<=limit;
+  $('olds').replaceChildren(...list.map(([d,ws])=>{
+    const s=document.createElement('details'),t=document.createElement('summary'),n=document.createElement('span');s.className='day';
+    n.textContent=ws.map(w=>NAMES[w.who]||'').join(' et ');t.append(long(d),n);s.append(t);
+    s.open=unfolded.has(d);s.ontoggle=()=>s.open?unfolded.add(d):unfolded.delete(d);
     for(const w of ws){const p=document.createElement('p'),b=document.createElement('b');b.textContent=NAMES[w.who]||'';p.append(b,sealed(w)?'À découvrir dans l’enveloppe':w.text);s.append(p)}
     return s}));
   if(!words.length)$('olds').textContent='Vos mots se rangeront ici, jour après jour.';
 };
+$('more').onclick=()=>{limit+=14;drawBook()};
 $('dl').onclick=()=>{
   const txt='NOTRE CARNET DE MOTS\r\nBoris et Darisca\r\n\r\n'+days().reverse().map(([d,ws])=>(long(d)+' '+d.slice(0,4)).toUpperCase()+'\r\n\r\n'+ws.filter(w=>!sealed(w)).map(w=>NAMES[w.who]+' :\r\n'+w.text.replace(/\r?\n/g,'\r\n')).join('\r\n\r\n')).join('\r\n\r\n--------------------\r\n\r\n')+'\r\n';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/plain;charset=utf-8'}));a.download='notre-carnet-de-mots.txt';
@@ -108,8 +113,14 @@ const drawWords=()=>{
   $('txt').hidden=$('save').hidden=sent;$('sentw').hidden=!sent;$('sentt').textContent=mine?mine.text:'';
   $('save').textContent=mine?'Enregistrer':'Envoyer';
   drawBook();
+  // Mot pas encore lu : bandeau dans la page et (1) dans le titre de l'onglet
+  const unread=!!theirs&&$('letter').hidden&&read()!==t+other;
+  $('toast').hidden=!unread;$('toast').textContent='Nouveau mot de '+NAMES[other];document.title=(unread?'(1) ':'')+TITLE;
 };
-$('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('letter').focus({preventScroll:true});drawBook()};
+const TITLE=document.title,read=()=>{try{return localStorage.getItem('mot-lu')}catch{return ''}};
+$('toast').onclick=()=>{$('toast').hidden=true;$('word').scrollIntoView({behavior:'smooth'})};
+$('close').onclick=()=>{$('letter').hidden=true;$('env').hidden=false;$('env').focus();drawBook()};
+$('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('letter').focus({preventScroll:true});try{localStorage.setItem('mot-lu',today()+other)}catch{}drawWords()};
 $('txt').oninput=()=>$('say').textContent='';
 $('redo').onclick=()=>{const m=words.find(w=>w.date===today()&&w.who===me);redo=true;$('txt').value=m?m.text:'';$('say').textContent='';drawWords();$('txt').focus()};
 
@@ -207,6 +218,29 @@ const soon=p=>{let late=false;
   p.catch(()=>{if(late){$('alert').textContent='Un enregistrement a été refusé. Vérifie ta dernière modification.';$('alert').hidden=false}});
   return Promise.race([p.then(()=>true),new Promise(ok=>setTimeout(()=>{late=true;ok(false)},3500))])};
 const SLOW='Gardé sur ce téléphone. L’envoi se fera dès que le réseau revient.';
+const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const subscribe=async()=>{
+  const reg=await navigator.serviceWorker.ready;
+  const key=Uint8Array.from(atob(pushKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt());
+  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  const id=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sub.endpoint)))].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('');
+  await api.set('abonnements',id,{who:me,sub:JSON.stringify(sub),at:Date.now()});
+};
+const drawBell=t=>{
+  const ios=/iPhone|iPad/.test(navigator.userAgent),p=canPush()?Notification.permission:'';
+  $('bell').hidden=p==='granted'&&!t||(!p&&!(ios&&!standalone()));$('bb').hidden=p!=='default';
+  $('bt').textContent=t||(p==='denied'?'Les notifications sont bloquées. Autorise-les pour cette page dans les réglages du téléphone.':
+    p?'Reçois une notification quand '+NAMES[other]+' écrit son mot.':
+    'Pour recevoir une notification : bouton Partager, puis « Sur l’écran d’accueil ». Ouvre ensuite la page avec cette icône.');
+};
+$('bb').onclick=async()=>{
+  $('bb').disabled=true;
+  try{if(await Notification.requestPermission()==='granted'){await subscribe();drawBell('Notifications activées sur ce téléphone.')}else drawBell()}
+  catch{drawBell('L’activation a échoué. Vérifie la connexion et réessaie.');$('bb').hidden=false}
+  $('bb').disabled=false;
+};
+let notify=async()=>{};
 const boot=async()=>{
   if(!firebaseConfig.apiKey||!firebaseConfig.projectId){$('wait').textContent='Il reste à remplir le fichier config.js .';return}
   const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+'firebase-'+n+'.js')));
@@ -214,10 +248,13 @@ const boot=async()=>{
     try{return F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch{return F.getFirestore(app)}})();
   const watch=(q,f,e)=>F.onSnapshot(q,{includeMetadataChanges:true},f,e);
   api={
-    set:(c,id,v)=>soon(F.setDoc(F.doc(db,c,id),v)),
+    set:(c,id,v)=>{const isNew=c==='mots'&&v.date===today()&&!words.some(w=>w.date===v.date&&w.who===me),p=F.setDoc(F.doc(db,c,id),v);
+      if(isNew)p.then(()=>notify()).catch(()=>{});
+      return soon(p)},
     add:(c,v)=>soon(F.addDoc(F.collection(db,c),v)),
     del:(c,id)=>soon(F.deleteDoc(F.doc(db,c,id)))
   };
+  notify=async()=>{await fetch('/.netlify/functions/notifier',{method:'POST',headers:{authorization:'Bearer '+await auth.currentUser.getIdToken()}})};
   // Un message clair en haut de page si la base refuse l'accès ou ne répond pas
   const warn=t=>{$('alert').textContent=t;$('alert').hidden=!t};
   const fail=e=>{
@@ -234,7 +271,8 @@ const boot=async()=>{
     me=user?(user.email||'').split('@')[0]:'';
     if(!NAMES[me]){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
     other=me==='boris'?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];
-    $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();
+    $('gate').hidden=true;$('side').value=me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();drawBell();
+    if(canPush()&&Notification.permission==='granted')subscribe().catch(()=>{});
     let later=()=>{later=()=>{};stops.push(watch(F.collection(db,'photos'),s=>{photos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);drawPhotos()},fail))};
     const wait=setTimeout(()=>later(),6000);
     stops=[
@@ -279,7 +317,7 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=10;
+const VERSION=11;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{

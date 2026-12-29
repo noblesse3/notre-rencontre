@@ -18,3 +18,11 @@ self.addEventListener('fetch',e=>{
   }
   if(u.origin===location.origin||r.url.startsWith(F))e.respondWith(caches.match(r).then(x=>x||fetch(r)));
 });
+self.addEventListener('push',e=>{
+  let d={};try{d=e.data.json()}catch{}
+  e.waitUntil(self.registration.showNotification(d.title||'Un nouveau mot pour toi',{body:d.body||'',icon:'icone-192.png',badge:'icone-192.png',tag:'mot'}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(w=>w.length?w[0].focus():clients.openWindow('./')));
+});
