@@ -102,6 +102,33 @@ $('late').onsubmit=async e=>{
   catch{$('bsay').textContent='L’ajout a échoué. Ton texte est gardé, réessaie.'}
   btn.disabled=false;
 };
+// Mots préparés : chacun ne voit que les siens. Firebase ne donne celui de l'autre qu'à partir de son jour.
+let mots=[],futs=[],gift=null,prepOk=true;
+const later=()=>futs.filter(w=>w.date>today()).sort((a,b)=>a.date.localeCompare(b.date));
+const merge=()=>{const m=new Map();for(const w of [...futs.filter(w=>w.date<=today()),...(gift&&gift.who===other?[gift]:[]),...mots])m.set(w.date+w.who,w);words=[...m.values()];drawWords();drawPrep()};
+const nextDay=()=>new Date(Date.now()+36e5+864e5).toISOString().slice(0,10);
+const drawPrep=()=>{
+  const l=later();$('pn').textContent=l.length?l.length+(l.length>1?' prêts':' prêt'):'';$('pd').min=nextDay();
+  $('pi').textContent=prepOk?NAMES[other]+' ne peut pas le voir avant le jour choisi.':'Pour utiliser cette partie, il faut d’abord publier les nouvelles règles dans Firebase.';$('pf').hidden=!prepOk;
+  $('pl').replaceChildren(...l.map(w=>{
+    const s=document.createElement('details'),t=document.createElement('summary'),p=document.createElement('p'),e=document.createElement('button'),x=document.createElement('button');
+    s.className='day';t.textContent=long(w.date);p.textContent=w.text;e.className=x.className='link';e.textContent='Modifier';x.textContent='Supprimer';
+    s.open=unfolded.has('p'+w.date);s.ontoggle=()=>s.open?unfolded.add('p'+w.date):unfolded.delete('p'+w.date);
+    e.onclick=()=>{$('pd').value=w.date;$('pt').value=w.text;$('ps').textContent='';$('pt').focus()};
+    x.onclick=async()=>{if(!x.dataset.ok){x.dataset.ok=1;x.textContent='Confirmer la suppression ?';return}
+      try{await api.del('futurs',w.date+'_'+me);$('ps').textContent='Mot supprimé.'}catch{$('ps').textContent='La suppression a échoué. Réessaie.'}};
+    s.append(t,p,e,x);return s}));
+};
+const future=(date,text)=>({who:me,date,text,at:Date.now(),ouvre:new Date(date+'T00:00:00+01:00')});
+$('pf').onsubmit=async e=>{
+  e.preventDefault();const date=$('pd').value,text=$('pt').value.trim();if(!text)return;
+  if(date<=today()){$('ps').textContent='Choisis un jour à venir. Le mot d’aujourd’hui s’écrit plus haut.';return}
+  if(later().some(w=>w.date===date&&w.text!==text)&&$('pb').dataset.ok!==date){$('pb').dataset.ok=date;$('ps').textContent='Tu as déjà un mot pour ce jour. Appuie encore pour le remplacer.';return}
+  $('pb').disabled=true;
+  try{const ok=await api.set('futurs',date+'_'+me,future(date,text));$('pf').reset();delete $('pb').dataset.ok;$('ps').textContent=ok?'Mot prêt pour '+long(date)+'.':SLOW}
+  catch{$('ps').textContent='L’enregistrement a échoué. Ton texte est gardé, réessaie.'}
+  $('pb').disabled=false;
+};
 const drawWords=()=>{
   if(guest()){ // pas d'enveloppe : le carnet est ouvert sur le jour le plus récent
     $('wh').textContent='Les mots de Boris et Darisca';$('none').hidden=ready;$('none').textContent='Chargement…';
@@ -341,7 +368,7 @@ $('bb').onclick=async()=>{
   catch{drawBell('L’activation a échoué. Vérifie la connexion et réessaie.');$('bb').hidden=false}
   $('bb').disabled=false;
 };
-let notify=async()=>{};
+let notify=async()=>{},peek=async()=>{};
 const boot=async()=>{
   if(!firebaseConfig.apiKey||!firebaseConfig.projectId){$('wait').textContent='Il reste à remplir le fichier config.js .';return}
   const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+'firebase-'+n+'.js')));
@@ -359,6 +386,10 @@ const boot=async()=>{
     del:(c,id)=>soon(F.deleteDoc(F.doc(db,c,id)))
   };
   notify=async()=>{await fetch('/.netlify/functions/notifier',{method:'POST',headers:{authorization:'Bearer '+await auth.currentUser.getIdToken()}})};
+  // Le mot préparé par l'autre pour aujourd'hui (refusé par Firebase s'il n'existe pas ou n'est pas encore ouvert)
+  peek=async()=>{const who=me,d=today();if(!NAMES[who])return;
+    let g=null;try{const s=await F.getDoc(F.doc(db,'futurs',d+'_'+other));g=s.data()||null}catch{}
+    if(who===me&&(g||!gift||gift.date!==d)){gift=g;merge()}};
   // Un message clair en haut de page si la base refuse l'accès ou ne répond pas
   const warn=t=>{$('alert').textContent=t;$('alert').hidden=!t};
   const fail=e=>{
@@ -376,17 +407,23 @@ const boot=async()=>{
     costs={};costsReady=actsReady=false;moved.clear();acts=[];photos=[];$('cwarn').hidden=true;$('money').hidden=$('pwbox').hidden=$('imps').hidden=!boss();$('imps').open=false;clearExtra();$('impsay').textContent='';$('pw').reset();$('pwsay').textContent='';drawActs();
     document.body.classList.toggle('guest',guest());unfolded.clear();
     if(!NAMES[me]&&!guest()){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
-    other=guest()?'':boss()?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];
-    $('gate').hidden=true;$('side').value=guest()?'boris':me;$('trip2').hidden=me!=='boris';$('say').textContent='';drawWords();fly();drawBell();
+    other=guest()?'':boss()?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];mots=[];futs=[];gift=null;prepOk=true;$('pf').reset();$('ps').textContent='';delete $('pb').dataset.ok;
+    $('gate').hidden=true;$('side').value=guest()?'boris':me;$('trip2').hidden=me!=='boris';$('say').textContent='';merge();fly();drawBell();peek();
     if(!guest()&&canPush()&&Notification.permission==='granted')subscribe().catch(()=>{});
     let later=()=>{later=()=>{};stops.push(watch(F.collection(db,'photos'),s=>{photos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);drawPhotos()},fail))};
     const wait=setTimeout(()=>later(),6000);
     stops=[
-      watch(F.collection(db,'mots'),s=>live(s,()=>{ready=true;words=s.docs.map(d=>d.data());drawWords()}),fail),
+      watch(F.collection(db,'mots'),s=>live(s,()=>{ready=true;mots=s.docs.map(d=>d.data());merge()}),fail),
       watch(F.collection(db,'activites'),s=>live(s,()=>{acts=s.docs.map(d=>({id:d.id,...d.data()}));actsReady=!(s.metadata&&s.metadata.fromCache);drawActs();move();if(actsReady||acts.length)later()}),fail),
       watch(F.doc(db,'infos','voyage'),s=>{if(!s.data()&&s.metadata&&s.metadata.fromCache)return;const v=s.data()||{};if(v.arrival)target=Date.parse(v.arrival+':00+01:00');
         trip={arrival:v.arrival||new Date(target+36e5).toISOString().slice(0,16),airline:v.airline||''};$('now').textContent='Remplis seulement ce qui change. Un champ vide garde la valeur actuelle.';showTrip(v.airline);tick();fly();story()},fail)
     ];
+    if(!guest())stops.push(watch(F.query(F.collection(db,'futurs'),F.where('who','==',me)),s=>{
+      prepOk=true;futs=s.docs.map(d=>d.data());merge();
+      // Filet de sécurité : si le robot du matin n'est pas passé, range les mots des jours précédents
+      if(!s.metadata||!s.metadata.fromCache)for(const w of futs)if(w.date<today()){const id=w.date+'_'+me;
+        api.batch([...(mots.some(m=>m.date===w.date&&m.who===me)?[]:[['mots',id,{who:me,date:w.date,text:w.text,at:w.at}]]),['futurs',id]]).catch(()=>{})}
+    },()=>{prepOk=false;drawPrep()}));
     if(boss())stops.push(watch(F.collection(db,'budgets'),s=>{
       costs=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));costsReady=!(s.metadata&&s.metadata.fromCache);if(costsReady)$('cwarn').hidden=true;drawActs();move();
     },e=>{if(e&&e.code==='permission-denied')$('cwarn').hidden=false}));
@@ -415,7 +452,8 @@ $('mine').onsubmit=async e=>{
   e.preventDefault();const text=$('txt').value.trim(),date=today();
   if(!text){$('say').textContent='Écris d’abord ton mot.';return}
   $('save').disabled=true;
-  try{const ok=await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});redo=false;$('txt').value='';drawWords();$('say').textContent=ok?'Envoyé. '+NAMES[other]+' peut le lire.':SLOW}
+  try{const prepared=futs.some(w=>w.date===date)&&!mots.some(w=>w.date===date&&w.who===me);
+    const ok=prepared?await api.set('futurs',date+'_'+me,future(date,text)):await api.set('mots',date+'_'+me,{who:me,date,text,at:Date.now()});redo=false;$('txt').value='';drawWords();$('say').textContent=ok?'Envoyé. '+NAMES[other]+' peut le lire.':SLOW}
   catch{$('say').textContent='L’envoi a échoué. Ton texte est gardé, réessaie.'}
   $('save').disabled=false;
 };
@@ -437,7 +475,7 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=17;
+const VERSION=18;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{
@@ -448,7 +486,7 @@ const fresh=async()=>{
   }catch{}
 };
 fresh();setInterval(fresh,300000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){fresh();if(me)peek()}});
 addEventListener('pageshow',e=>{if(e.persisted)fresh()});
-let day=today();setInterval(()=>{if(me&&day!==today()){if(!$('im').value&&!$('iq').value&&!fixing)$('id1').value=today();day=today();redo=false;drawWords();drawActs()}},30000);
+let day=today();setInterval(()=>{if(me&&day!==today()){if(!$('im').value&&!$('iq').value&&!fixing)$('id1').value=today();day=today();redo=false;merge();peek();drawActs()}},30000);
 boot().catch(()=>{$('wait').textContent='La page n’a pas pu se charger. Vérifie ta connexion et recharge.'});

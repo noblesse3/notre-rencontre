@@ -136,7 +136,7 @@ textarea{min-height:120px;resize:vertical}
 .book{max-width:560px;margin:36px auto 0;padding:0 18px;border-radius:16px;background:#fffaf4;text-align:left}
 .book summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;cursor:pointer;list-style:none;font:400 23px/1.2 Titre,Georgia,serif}
 .book summary::-webkit-details-marker{display:none}
-#nb{flex:none;color:#a8285f;font:500 16px/1.2 Texte,system-ui,sans-serif}
+.nb,#nb{flex:none;color:#a8285f;font:500 16px/1.2 Texte,system-ui,sans-serif}
 .book[open]{padding-bottom:18px}
 .book h3{font:400 20px/1.25 Titre,Georgia,serif;margin:0 0 6px}
 .day{padding:16px 0;border-top:1px solid #dda995}
@@ -144,6 +144,7 @@ textarea{min-height:120px;resize:vertical}
 .day b{display:block;font-weight:500;color:#a8285f}
 .link{min-height:44px;padding:0;border:0;background:none;color:#a8285f;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #more{display:block}
+#prep label{margin:14px 0 6px}#prep>p{margin:0 0 6px}#pl{margin-top:16px}#pl .link{margin:0 18px 10px 0}
 .book .day,.book .sub{padding:0;border-top:1px solid #dda995}.book .sub{margin-top:22px}
 .book .day summary,.book .sub summary{min-height:54px;font:500 17px/1.3 Texte,system-ui,sans-serif}
 .book .day summary::after,.book .sub summary::after{content:"+";flex:none;margin-left:auto;font-size:22px;color:#a8285f}.book [open]>summary::after{content:"–"!important}
@@ -168,6 +169,11 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <textarea id="txt" maxlength="1500" placeholder="Écris ici…"></textarea>
 <button class="btn" id="save">Envoyer</button>
 <div id="sentw" hidden><p id="sentt"></p><button class="btn" type="button" id="redo">Modifier mon mot</button></div><p id="say" role="status"></p></form>
+<details class="book own" id="prep"><summary><span>Préparer un mot</span><span id="pn" class="nb"></span></summary>
+<p id="pi"></p>
+<form id="pf"><label for="pd">Pour quel jour ?</label><input type="date" id="pd" required>
+<label for="pt">Ton mot</label><textarea id="pt" maxlength="1500" required></textarea>
+<button class="btn" id="pb">Programmer</button></form><p id="ps" role="status"></p><div id="pl"></div></details>
 <div class="bell own" id="bell" hidden><p id="bt"></p><button class="btn" type="button" id="bb">Activer les notifications</button></div>
 <details class="book" id="book"><summary><span>Notre carnet de mots</span><span id="nb"></span></summary>
 <div id="olds"></div>
@@ -308,5 +314,5 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label><label class="v"><input type="radio" name="who" value="visiteur"><span>Visiteur</span></label></fieldset>
 <label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
 <button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
-<script type="module" src="app.js?v=17"></script>
+<script type="module" src="app.js?v=18"></script>
 </body></html>
