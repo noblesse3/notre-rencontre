@@ -20,7 +20,7 @@ self.addEventListener('fetch',e=>{
 });
 self.addEventListener('push',e=>{
   let d={};try{d=e.data.json()}catch{}
-  e.waitUntil(self.registration.showNotification(d.title||'Un nouveau mot pour toi',{body:d.body||'',icon:'icone-192.png',badge:'icone-192.png',tag:'mot'}));
+  e.waitUntil(self.registration.showNotification(d.title||'Un nouveau mot pour toi',{body:d.body||'',icon:'icone-192.png',badge:'icone-192.png',tag:d.tag||'mot'}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();

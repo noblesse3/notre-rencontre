@@ -144,6 +144,7 @@ textarea{min-height:120px;resize:vertical}
 .day b{display:block;font-weight:500;color:#a8285f}
 .link{min-height:44px;padding:0;border:0;background:none;color:#a8285f;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #more{display:block}
+#seen{margin:10px 0 0}#letter .seenby{margin-top:14px;font-size:15px}
 #prep label{margin:14px 0 6px}#prep>p{margin:0 0 6px}#pl{margin-top:16px}#pl .link{margin:0 18px 10px 0}
 .book .day,.book .sub{padding:0;border-top:1px solid #dda995}.book .sub{margin-top:22px}
 .book .day summary,.book .sub summary{min-height:54px;font:500 17px/1.3 Texte,system-ui,sans-serif}
@@ -164,11 +165,11 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <h2 id="wh"></h2>
 <p id="none" hidden></p>
 <button id="env" hidden><svg viewBox="0 0 330 210" aria-hidden="true"><rect width="330" height="210" rx="14" fill="#ee6f70"/><path fill="#f58c86" d="M0 200 130 96H200L330 200Q328 210 316 210H14Q2 210 0 200Z"/><path fill="#d9535f" d="M4 6Q8 0 16 0H314Q322 0 326 6L178 124Q165 134 152 124Z"/><circle cx="165" cy="118" r="32" fill="#a8285f"/><path transform="translate(165 118) scale(.42) translate(-170 -76)" fill="#fff6ec" d="M170 108C128 78 130 44 151 44 162 44 170 53 170 60 170 53 178 44 189 44 210 44 212 78 170 108Z"/></svg><span>Touche l’enveloppe pour l’ouvrir</span></button>
-<div id="letter" hidden tabindex="-1"><p id="wd"></p><p class="t" id="wt"></p><p class="g" id="wg"></p><button class="link" type="button" id="close">Refermer</button></div>
+<div id="letter" hidden tabindex="-1"><p id="wd"></p><p class="t" id="wt"></p><p class="g" id="wg"></p><p class="seenby" id="wr"></p><button class="link" type="button" id="close">Refermer</button></div>
 <form class="mine own" id="mine"><label for="txt" id="txtl"></label>
 <textarea id="txt" maxlength="1500" placeholder="Écris ici…"></textarea>
 <button class="btn" id="save">Envoyer</button>
-<div id="sentw" hidden><p id="sentt"></p><button class="btn" type="button" id="redo">Modifier mon mot</button></div><p id="say" role="status"></p></form>
+<div id="sentw" hidden><p id="sentt"></p><p id="seen"></p><button class="btn" type="button" id="redo">Modifier mon mot</button></div><p id="say" role="status"></p></form>
 <details class="book own" id="prep"><summary><span>Préparer un mot</span><span id="pn" class="nb"></span></summary>
 <p id="pi"></p>
 <form id="pf"><label for="pd">Pour quel jour ?</label><input type="date" id="pd" required>
@@ -314,5 +315,5 @@ textarea:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visib
 <fieldset class="who" aria-label="Qui est là ?"><label><input type="radio" name="who" value="boris" required><span>Boris</span></label><label><input type="radio" name="who" value="darisca"><span>Darisca</span></label><label class="v"><input type="radio" name="who" value="visiteur"><span>Visiteur</span></label></fieldset>
 <label class="c" for="code">Ton code secret</label><input type="password" id="code" autocomplete="current-password" required>
 <button class="btn">Entrer</button><p id="gsay" role="alert"></p></form></div>
-<script type="module" src="app.js?v=18"></script>
+<script type="module" src="app.js?v=19"></script>
 </body></html>

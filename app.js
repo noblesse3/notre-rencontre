@@ -81,7 +81,7 @@ const drawBook=()=>{
   $('olds').replaceChildren(...list.map(([d,ws])=>{
     const s=document.createElement('details'),t=document.createElement('summary'),n=document.createElement('span');s.className='day';
     n.textContent=ws.map(w=>NAMES[w.who]||'').join(' et ');t.append(long(d),n);s.append(t);
-    s.open=unfolded.has(d);s.ontoggle=()=>s.open?unfolded.add(d):unfolded.delete(d);
+    s.open=unfolded.has(d);s.ontoggle=()=>{if(!s.open)return unfolded.delete(d);unfolded.add(d);if(ws.some(w=>w.who===other&&!sealed(w)))markRead(d)};
     for(const w of ws){const p=document.createElement('p'),b=document.createElement('b');b.textContent=NAMES[w.who]||'';p.append(b,sealed(w)?'À découvrir dans l’enveloppe':w.text);s.append(p)}
     return s}));
   if(!words.length)$('olds').textContent=guest()?'Aucun mot pour l’instant.':'Vos mots se rangeront ici, jour après jour.';
@@ -129,6 +129,14 @@ $('pf').onsubmit=async e=>{
   catch{$('ps').textContent='L’enregistrement a échoué. Ton texte est gardé, réessaie.'}
   $('pb').disabled=false;
 };
+// Accusés de lecture : un document par mot lu, écrit par celui qui l'ouvre
+let lus={},lusOk=null; // lusOk : null = pas encore chargé, false = règles à publier
+const SINCE='2026-12-31'; // pas de notification pour les mots plus anciens que cette fonction
+const markRead=date=>{const id=date+'_'+other;if(guest()||!lusOk||lus[id])return;
+  lus[id]={at:Date.now()};api.set('lus',id,{who:me,auteur:other,date,at:Date.now()}).catch(()=>{delete lus[id]})};
+const seenText=d=>{const x=lus[d+'_'+me];if(lusOk===false)return me==='boris'?'Pour savoir si ton mot est lu, publie les nouvelles règles dans Firebase.':'';if(!lusOk)return '';
+  if(!x)return 'Pas encore lu';const t=new Date(x.at),o={timeZone:'Africa/Douala'},day=new Date(x.at+36e5).toISOString().slice(0,10);
+  return 'Lu par '+NAMES[other]+(day===d?'':' le '+t.toLocaleDateString('fr-FR',{...o,day:'numeric',month:'long'}))+' à '+t.toLocaleTimeString('fr-FR',{...o,hour:'2-digit',minute:'2-digit'}).replace(':','h')};
 const drawWords=()=>{
   if(guest()){ // pas d'enveloppe : le carnet est ouvert sur le jour le plus récent
     $('wh').textContent='Les mots de Boris et Darisca';$('none').hidden=ready;$('none').textContent='Chargement…';
@@ -144,7 +152,7 @@ const drawWords=()=>{
   if(theirs){$('wd').textContent=long(t);$('wt').textContent=theirs.text;$('wg').textContent=NAMES[other]}
   $('txtl').textContent='Ton mot du jour pour '+NAMES[other];
   const sent=!!mine&&!redo; // mot déjà envoyé : le champ est vidé et caché, on montre le mot
-  $('txt').hidden=$('save').hidden=sent;$('sentw').hidden=!sent;$('sentt').textContent=mine?mine.text:'';
+  $('txt').hidden=$('save').hidden=sent;$('sentw').hidden=!sent;$('sentt').textContent=mine?mine.text:'';$('seen').textContent=mine?seenText(t):'';$('wr').textContent=lusOk?NAMES[other]+' voit que tu as lu son mot.':'';
   $('save').textContent=mine?'Enregistrer':'Envoyer';
   drawBook();
   // Mot pas encore lu : bandeau dans la page et (1) dans le titre de l'onglet
@@ -154,7 +162,7 @@ const drawWords=()=>{
 const TITLE=document.title,read=()=>{try{return localStorage.getItem('mot-lu')}catch{return ''}};
 $('toast').onclick=()=>{$('toast').hidden=true;$('word').scrollIntoView({behavior:'smooth'})};
 $('close').onclick=()=>{$('letter').hidden=true;$('env').hidden=false;$('env').focus();drawBook()};
-$('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('letter').focus({preventScroll:true});try{localStorage.setItem('mot-lu',today()+other)}catch{}drawWords()};
+$('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('letter').focus({preventScroll:true});try{localStorage.setItem('mot-lu',today()+other)}catch{}markRead(today());drawWords()};
 $('txt').oninput=()=>$('say').textContent='';
 $('redo').onclick=()=>{const m=words.find(w=>w.date===today()&&w.who===me);redo=true;$('txt').value=m?m.text:'';$('say').textContent='';drawWords();$('txt').focus()};
 
@@ -378,6 +386,7 @@ const boot=async()=>{
   api={
     set:(c,id,v)=>{const isNew=c==='mots'&&v.date===today()&&!words.some(w=>w.date===v.date&&w.who===me),p=F.setDoc(F.doc(db,c,id),v);
       if(isNew)p.then(()=>notify()).catch(()=>{});
+      if(c==='lus'&&v.date>=SINCE)p.then(()=>notify('?lu='+id)).catch(()=>{});
       return soon(p)},
     add:(c,v)=>soon(F.addDoc(F.collection(db,c),v)),
     id:c=>F.doc(F.collection(db,c)).id,
@@ -385,7 +394,7 @@ const boot=async()=>{
     batch:l=>{const b=F.writeBatch(db);for(const [c,id,v] of l)v?b.set(F.doc(db,c,id),v):b.delete(F.doc(db,c,id));return soon(b.commit())},
     del:(c,id)=>soon(F.deleteDoc(F.doc(db,c,id)))
   };
-  notify=async()=>{await fetch('/.netlify/functions/notifier',{method:'POST',headers:{authorization:'Bearer '+await auth.currentUser.getIdToken()}})};
+  notify=async(q='')=>{await fetch('/.netlify/functions/notifier'+q,{method:'POST',headers:{authorization:'Bearer '+await auth.currentUser.getIdToken()}})};
   // Le mot préparé par l'autre pour aujourd'hui (refusé par Firebase s'il n'existe pas ou n'est pas encore ouvert)
   peek=async()=>{const who=me,d=today();if(!NAMES[who])return;
     let g=null;try{const s=await F.getDoc(F.doc(db,'futurs',d+'_'+other));g=s.data()||null}catch{}
@@ -407,7 +416,7 @@ const boot=async()=>{
     costs={};costsReady=actsReady=false;moved.clear();acts=[];photos=[];$('cwarn').hidden=true;$('money').hidden=$('pwbox').hidden=$('imps').hidden=!boss();$('imps').open=false;clearExtra();$('impsay').textContent='';$('pw').reset();$('pwsay').textContent='';drawActs();
     document.body.classList.toggle('guest',guest());unfolded.clear();
     if(!NAMES[me]&&!guest()){$('wait').hidden=true;$('login').hidden=false;$('gate').hidden=false;return}
-    other=guest()?'':boss()?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];mots=[];futs=[];gift=null;prepOk=true;$('pf').reset();$('ps').textContent='';delete $('pb').dataset.ok;
+    other=guest()?'':boss()?'darisca':'boris';ready=false;warn('');redo=false;$('txt').value='';$('late').reset();$('bsay').textContent='';clearAct();shown='';words=[];mots=[];futs=[];gift=null;prepOk=true;lus={};lusOk=null;$('pf').reset();$('ps').textContent='';delete $('pb').dataset.ok;
     $('gate').hidden=true;$('side').value=guest()?'boris':me;$('trip2').hidden=me!=='boris';$('say').textContent='';merge();fly();drawBell();peek();
     if(!guest()&&canPush()&&Notification.permission==='granted')subscribe().catch(()=>{});
     let later=()=>{later=()=>{};stops.push(watch(F.collection(db,'photos'),s=>{photos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);drawPhotos()},fail))};
@@ -418,6 +427,10 @@ const boot=async()=>{
       watch(F.doc(db,'infos','voyage'),s=>{if(!s.data()&&s.metadata&&s.metadata.fromCache)return;const v=s.data()||{};if(v.arrival)target=Date.parse(v.arrival+':00+01:00');
         trip={arrival:v.arrival||new Date(target+36e5).toISOString().slice(0,16),airline:v.airline||''};$('now').textContent='Remplis seulement ce qui change. Un champ vide garde la valeur actuelle.';showTrip(v.airline);tick();fly();story()},fail)
     ];
+    if(!guest())stops.push(watch(F.collection(db,'lus'),s=>{
+      lus=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(!(s.metadata&&s.metadata.fromCache))lusOk=true;drawWords();
+      if(!$('letter').hidden)markRead(today()); // enveloppe ouverte avant la fin du chargement
+    },()=>{lusOk=false;drawWords()}));
     if(!guest())stops.push(watch(F.query(F.collection(db,'futurs'),F.where('who','==',me)),s=>{
       prepOk=true;futs=s.docs.map(d=>d.data());merge();
       // Filet de sécurité : si le robot du matin n'est pas passé, range les mots des jours précédents
@@ -475,7 +488,7 @@ $('info').onsubmit=async e=>{
 };
 // Mise à jour automatique : à chaque publication, augmenter VERSION ici, dans version.json
 // et dans index.html (app.js?v=...). La page se recharge seule, sauf si un texte est en cours.
-const VERSION=18;
+const VERSION=19;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v='+VERSION).catch(()=>{});
 const fresh=async()=>{
   try{

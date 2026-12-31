@@ -33,6 +33,15 @@ service cloud.firestore {
         && request.resource.data.ouvre is timestamp;
       allow delete: if robot() || ((boris() || darisca()) && resource.data.who == moi());
     }
+    // Accusés de lecture : écrits une seule fois, par celui qui lit le mot de l'autre
+    match /lus/{id} {
+      allow read: if boris() || darisca();
+      allow create: if (boris() || darisca())
+        && request.resource.data.who == moi()
+        && request.resource.data.auteur in ['boris', 'darisca']
+        && request.resource.data.auteur != moi()
+        && id == request.resource.data.date + '_' + request.resource.data.auteur;
+    }
     // Budget : Boris seulement
     match /budgets/{id} {
       allow read, write: if boris();
